@@ -125,7 +125,7 @@ const ProprietorContact: React.FC = () => {
               <div className="kj-contact-meta__item">
                 <MapPin size={16} className="kj-contact-meta__icon" />
                 <div>
-                  <div className="kj-contact-meta__label">Origin & Service</div>
+                  <div className="kj-contact-meta__label">Primary Sale & Service</div>
                   <div className="kj-contact-meta__value">{proprietor.location}</div>
                 </div>
               </div>

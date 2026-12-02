@@ -8,6 +8,7 @@ import JunnuStory from '@/components/landing/JunnuStory';
 import ProductShowcase from '@/components/landing/ProductShowcase';
 import PreparationGuide from '@/components/landing/PreparationGuide';
 import QualitySection from '@/components/landing/QualitySection';
+import ServiceRegion from '@/components/landing/ServiceRegion';
 import CallToAction from '@/components/landing/CallToAction';
 import ProprietorContact from '@/components/landing/ProprietorContact';
 import Footer from '@/components/landing/Footer';
@@ -39,6 +40,10 @@ const LandingPage: React.FC<LandingPageProps> = ({
     scrollToSection('our-product');
   }, [scrollToSection]);
 
+  const handleContactSection = useCallback(() => {
+    scrollToSection('contact');
+  }, [scrollToSection]);
+
   return (
     <div className="kj-landing">
       <Navbar
@@ -60,6 +65,11 @@ const LandingPage: React.FC<LandingPageProps> = ({
       />
       <PreparationGuide />
       <QualitySection />
+      <ServiceRegion
+        onLoginClick={isAuthenticated && onDashboardClick ? onDashboardClick : onLoginClick}
+        onContactClick={handleContactSection}
+        isAuthenticated={isAuthenticated}
+      />
       <CallToAction
         onExploreProduct={handleDiscoverProduct}
         onLoginClick={isAuthenticated && onDashboardClick ? onDashboardClick : onLoginClick}

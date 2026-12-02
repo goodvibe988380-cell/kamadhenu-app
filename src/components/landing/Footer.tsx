@@ -1,5 +1,6 @@
 import React from 'react';
 import { footer, navLinks } from '@/data/landingContent';
+import { MapPin, Phone, MessageCircle } from 'lucide-react';
 
 interface FooterProps {
   onLoginClick: () => void;
@@ -53,6 +54,13 @@ const Footer: React.FC<FooterProps> = ({ onLoginClick, isAuthenticated = false }
                 {link.label}
               </a>
             ))}
+            <a
+              href="#service-area"
+              className="kj-footer__link"
+              onClick={(e) => handleNavClick(e, '#service-area')}
+            >
+              Karnataka Sale & Service
+            </a>
             <button
               onClick={onLoginClick}
               type="button"
@@ -89,21 +97,38 @@ const Footer: React.FC<FooterProps> = ({ onLoginClick, isAuthenticated = false }
               <a
                 href={`tel:${footer.contact.rawPhone}`}
                 className="kj-footer__link"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
                 title="Call proprietor"
               >
-                <span>📞 {footer.contact.phone}</span>
+                <Phone size={14} style={{ color: 'var(--kj-gold)', flexShrink: 0 }} />
+                <span>{footer.contact.phone}</span>
               </a>
               <a
-                href={`https://wa.me/91${footer.contact.rawPhone}?text=Hello%20Mahesh%20Pampa%20ji%2C%20I%20would%20like%20to%20inquire%20about%20Kamadhenu%20Junnu.`}
+                href={`https://wa.me/91${footer.contact.rawPhone}?text=Hello%20Mahesh%20Pampa%20ji%2C%20I%20would%20like%20to%20inquire%20about%20Kamadhenu%20Junnu%20in%20Karnataka.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="kj-footer__link"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#25D366' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#25D366' }}
                 title="Chat on WhatsApp"
               >
-                <span>💬 WhatsApp Chat</span>
+                <MessageCircle size={14} style={{ flexShrink: 0 }} />
+                <span>WhatsApp Chat</span>
               </a>
+              <p
+                className="kj-footer__link"
+                style={{
+                  cursor: 'default',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                  marginTop: '4px',
+                  marginBottom: 0,
+                  color: 'rgba(245, 235, 215, 0.78)',
+                }}
+              >
+                <MapPin size={14} style={{ color: 'var(--kj-gold)', marginTop: '3px', flexShrink: 0 }} />
+                <span>{footer.contact.address}</span>
+              </p>
             </div>
           </div>
         </div>

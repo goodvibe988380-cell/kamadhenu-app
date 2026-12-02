@@ -1,5 +1,6 @@
 import React from 'react';
 import { hero, brand } from '@/data/landingContent';
+import { MapPin } from 'lucide-react';
 
 interface HeroProps {
   onExploreStory: () => void;
@@ -48,6 +49,11 @@ const Hero: React.FC<HeroProps> = ({ onExploreStory, onDiscoverProduct }) => {
           >
             {hero.secondaryCta}
           </button>
+        </div>
+
+        <div className="kj-hero__region">
+          <MapPin size={14} aria-hidden="true" />
+          <span>{hero.regionNotice}</span>
         </div>
       </div>
 
