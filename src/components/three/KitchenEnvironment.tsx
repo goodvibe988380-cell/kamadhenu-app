@@ -1,0 +1,164 @@
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { SurfaceTextureSet } from './textures';
+import type { QualityTier } from './types';
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+interface KitchenEnvironmentProps {
+  progress: React.MutableRefObject<number>;
+  woodTextures: SurfaceTextureSet;
+  tileTextures: SurfaceTextureSet;
+  quality: QualityTier;
+}
+
+export const KitchenEnvironment: React.FC<KitchenEnvironmentProps> = ({
+  progress,
+  woodTextures,
+  tileTextures,
+  quality,
+}) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const isMobile = quality === 'mobile';
+  const segs = isMobile ? 20 : 32;
+
+  const geometries = useMemo(() => {
+    // Brass traditional lota / kalash vessel profile
+    const lotaPts = [
+      new THREE.Vector2(0, 0),
+      new THREE.Vector2(0.14, 0),
+      new THREE.Vector2(0.22, 0.11),
+      new THREE.Vector2(0.24, 0.24),
+      new THREE.Vector2(0.15, 0.36),
+      new THREE.Vector2(0.19, 0.43),
+      new THREE.Vector2(0.16, 0.43),
+      new THREE.Vector2(0.12, 0.35),
+    ];
+
+    return {
+      counterTop: new THREE.BoxGeometry(10.5, 0.24, 4.4),
+      counterTrim: new THREE.BoxGeometry(10.52, 0.045, 4.42),
+      backsplashWall: new THREE.BoxGeometry(10.5, 4.4, 0.16),
+      shelfPlank: new THREE.BoxGeometry(3.8, 0.09, 0.56),
+      spiceBoxBody: new THREE.CylinderGeometry(0.26, 0.24, 0.18, segs),
+      spiceBoxLid: new THREE.CylinderGeometry(0.27, 0.27, 0.04, segs),
+      lotaVessel: new THREE.LatheGeometry(lotaPts, segs),
+      woodenMortar: new THREE.CylinderGeometry(0.15, 0.11, 0.24, segs),
+      pestle: new THREE.CylinderGeometry(0.032, 0.025, 0.36, 14),
+      coasterDisc: new THREE.CylinderGeometry(0.32, 0.34, 0.026, segs),
+      prepBowl: new THREE.CylinderGeometry(0.16, 0.11, 0.10, segs),
+    };
+  }, [segs]);
+
+  const materials = useMemo(() => {
+    const woodMat = new THREE.MeshStandardMaterial({
+      map: woodTextures.map,
+      bumpMap: woodTextures.bumpMap,
+      bumpScale: 0.015,
+      color: '#7a5234',
+      roughness: 0.52,
+      metalness: 0.04,
+    });
+
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: '#2d261f',
+      roughness: 0.42,
+      metalness: 0.08,
+    });
+
+    const tileMat = new THREE.MeshStandardMaterial({
+      map: tileTextures.map,
+      bumpMap: tileTextures.bumpMap,
+      bumpScale: 0.01,
+      roughness: 0.36,
+      metalness: 0.04,
+    });
+
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: '#c9994a',
+      metalness: 0.86,
+      roughness: 0.24,
+    });
+
+    const darkTeakMat = new THREE.MeshStandardMaterial({
+      color: '#4f331e',
+      roughness: 0.65,
+      metalness: 0.02,
+    });
+
+    const terracottaMat = new THREE.MeshStandardMaterial({
+      color: '#7c5338',
+      roughness: 0.78,
+      metalness: 0.04,
+    });
+
+    return { woodMat, stoneMat, tileMat, brassMat, darkTeakMat, terracottaMat };
+  }, [woodTextures, tileTextures]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(geometries).forEach((g) => g.dispose());
+      Object.values(materials).forEach((m) => m.dispose());
+    };
+  }, [geometries, materials]);
+
+  useFrame(() => {
+    if (!groupRef.current) return;
+    const p = progress.current;
+    const visible = p > 0.12 && p < 0.78;
+    groupRef.current.visible = visible;
+    if (!visible) return;
+
+    const enterT = smoothstep(0.13, 0.26, p);
+    const exitT = smoothstep(0.70, 0.77, p);
+
+    const slideY = THREE.MathUtils.lerp(-2.2, 0, enterT) - exitT * 1.4;
+    groupRef.current.position.set(0, slideY, 0);
+  });
+
+  return (
+    <group ref={groupRef} name="indian-kitchen-environment" visible={false}>
+      {/* Honed teak & granite countertop surface (top rests at y = -0.82) */}
+      <mesh position={[0, -0.94, -0.45]} geometry={geometries.counterTop} material={materials.woodMat} receiveShadow />
+      {/* Subtle dark granite inlay strip */}
+      <mesh position={[0, -0.835, -0.45]} geometry={geometries.counterTrim} material={materials.brassMat} />
+
+      {/* Warm artisanal ceramic kitchen backsplash wall */}
+      <mesh position={[0, 1.35, -2.55]} geometry={geometries.backsplashWall} material={materials.tileMat} receiveShadow />
+
+      {/* Overhead traditional wooden wall shelf */}
+      <mesh position={[-1.4, 1.38, -2.2]} geometry={geometries.shelfPlank} material={materials.darkTeakMat} castShadow receiveShadow />
+
+      {/* Brass kalash / water pot on shelf */}
+      <mesh position={[-2.2, 1.425, -2.18]} geometry={geometries.lotaVessel} material={materials.brassMat} castShadow />
+
+      {/* Traditional brass masala dabba / spice vessel on counter back-left */}
+      <group position={[-1.65, -0.73, -1.05]}>
+        <mesh geometry={geometries.spiceBoxBody} material={materials.brassMat} castShadow receiveShadow />
+        <mesh position={[0, 0.1, 0]} geometry={geometries.spiceBoxLid} material={materials.brassMat} castShadow />
+      </group>
+
+      {/* Hand-turned wooden mortar & pestle accent */}
+      <group position={[-2.25, -0.70, -0.65]}>
+        <mesh geometry={geometries.woodenMortar} material={materials.darkTeakMat} castShadow receiveShadow />
+        <mesh
+          position={[0.04, 0.12, 0.02]}
+          rotation={[0.2, 0.1, -0.35]}
+          geometry={geometries.pestle}
+          material={materials.darkTeakMat}
+          castShadow
+        />
+      </group>
+
+      {/* Turned teak coaster & brass cardamom bowl at counter back-right */}
+      <group position={[2.0, -0.805, -0.62]}>
+        <mesh geometry={geometries.coasterDisc} material={materials.terracottaMat} receiveShadow castShadow />
+        <mesh position={[0, 0.06, 0]} geometry={geometries.prepBowl} material={materials.brassMat} castShadow receiveShadow />
+      </group>
+    </group>
+  );
+};

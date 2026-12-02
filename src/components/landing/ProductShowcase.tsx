@@ -1,7 +1,7 @@
 import React from 'react';
 import { product } from '@/data/landingContent';
 import { useScrollReveal } from './useScrollReveal';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, MapPin } from 'lucide-react';
 
 interface ProductShowcaseProps {
   onLoginClick: () => void;
@@ -50,7 +50,12 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({ onLoginClick, isAuthe
               ))}
             </div>
 
-            <div style={{ marginTop: '16px' }}>
+            <div className="kj-product-region">
+              <MapPin size={16} className="kj-product-region__icon" aria-hidden="true" />
+              <span>{product.regionAvailability}</span>
+            </div>
+
+            <div style={{ marginTop: '8px' }}>
               <button
                 className="kj-btn-green"
                 onClick={onLoginClick}

@@ -32,6 +32,7 @@ export const hero = {
   headline: ['ROOTED IN TRADITION.', 'CRAFTED WITH LOVE.'],
   supporting:
     'Discover the story of Kamadhenu Junnu — inspired by the richness of Indian dairy heritage and the timeless tradition of Junnu.',
+  regionNotice: 'Primary Sale & Service Across Karnataka',
   primaryCta: 'EXPLORE OUR STORY',
   secondaryCta: 'DISCOVER OUR PRODUCT',
 } as const;
@@ -125,6 +126,7 @@ export const product = {
     'No Preservatives',
     'High in Protein & Calcium',
   ],
+  regionAvailability: 'Sales & Service Primarily Across Karnataka',
   cta: 'LOGIN TO ORDER',
 } as const;
 
@@ -201,14 +203,50 @@ export const quality = {
       description:
         'For questions about our product, please contact our support team through the details provided below.',
     },
+    {
+      title: 'Sale & Service Region',
+      description:
+        'Product sales, wholesale supply, and customer service are dedicated primarily to Karnataka.',
+    },
   ],
+} as const;
+
+// ──────────────────────────── Service Region ────────────────────────────
+export const serviceRegion = {
+  tag: 'REGIONAL SALES & SERVICE',
+  heading: 'SERVING KARNATAKA',
+  supporting:
+    'Kamadhenu Junnu sales, wholesale supply, and customer support services operate primarily across Karnataka — serving families, retailers, and bulk buyers throughout the state.',
+  primaryBadge: 'Primary Sale & Service Area: Karnataka, India',
+  summaryTitle: 'Built for Customers & Partners Across Karnataka',
+  summaryDescription:
+    'Whether you are placing a retail inquiry, partnering as a distributor, or ordering through the registered buyer portal, our sales and service operations are primarily dedicated to Karnataka.',
+  pillars: [
+    {
+      title: 'Karnataka Sales & Wholesale Supply',
+      description:
+        'Reliable supply of Kamadhenu Milk Junnu Powder (100g × 120 sachets per bag) for retail stores, dairy outlets, events, and bulk buyers across Karnataka.',
+    },
+    {
+      title: 'Dedicated Service & Support',
+      description:
+        'Direct coordination for orders, wholesale inquiries, and product assistance across Karnataka via the buyer portal or proprietor contact.',
+    },
+    {
+      title: 'Tradition Cherished Across Karnataka',
+      description:
+        'Fondly known locally as Ginnu and Junnu, our pure colostrum milk dessert powder brings timeless Karnataka and South Indian heritage home.',
+    },
+  ],
+  actionPrimary: 'Contact Proprietor',
+  actionSecondary: 'Login / Order Portal',
 } as const;
 
 // ──────────────────────────── Call to Action ────────────────────────────
 export const callToAction = {
   heading: 'DISCOVER THE TRADITION OF KAMADHENU',
   supporting:
-    'Explore our product and experience a traditional favourite inspired by Indian dairy heritage.',
+    'Explore our product and experience a traditional favourite inspired by Indian dairy heritage — serving Karnataka.',
   primaryCta: 'EXPLORE OUR PRODUCT',
   secondaryCta: 'LOGIN / ORDER',
 } as const;
@@ -218,16 +256,16 @@ export const proprietor = {
   sectionTag: 'DIRECT INQUIRIES & SUPPORT',
   heading: 'PROPRIETOR & CONTACT INFORMATION',
   supporting:
-    'For personal orders, bulk distribution, festive inquiries, or product information, connect directly with the proprietor of Kamadhenu Junnu.',
+    'For personal orders, retail or wholesale supply, festive inquiries, or sale and service across Karnataka, connect directly with the proprietor of Kamadhenu Junnu.',
   name: 'Mahesh Pampa',
   title: 'Proprietor & Founder',
   phone: '8310328856',
   displayPhone: '+91 83103 28856',
   callUrl: 'tel:8310328856',
   whatsappUrl:
-    'https://wa.me/918310328856?text=Hello%20Mahesh%20Pampa%20ji%2C%20I%20would%20like%20to%20inquire%20about%20Kamadhenu%20Junnu.',
+    'https://wa.me/918310328856?text=Hello%20Mahesh%20Pampa%20ji%2C%20I%20would%20like%20to%20inquire%20about%20Kamadhenu%20Junnu%20in%20Karnataka.',
   availability: 'Monday – Saturday: 9:00 AM – 7:00 PM IST',
-  location: 'Andhra Pradesh & Telangana, India',
+  location: 'Karnataka, India (Primary Sale & Service)',
   features: [
     {
       title: 'Direct Personal Assistance',
@@ -251,20 +289,20 @@ export const proprietor = {
 export const footer = {
   brand: brand.name,
   description:
-    'Inspired by the richness of Indian dairy heritage and the timeless tradition of Junnu. Bringing a traditional South Indian favourite to your home.',
+    'Inspired by the richness of Indian dairy heritage and the timeless tradition of Junnu. Primary sales and service across Karnataka.',
   contact: {
     proprietor: 'Mahesh Pampa',
     phone: '+91 83103 28856',
     rawPhone: '8310328856',
     email: '',
-    address: 'Andhra Pradesh & Telangana, India',
+    address: 'Karnataka, India (Primary Sale & Service)',
   },
   copyright: `© ${new Date().getFullYear()} Kamadhenu Junnu. All rights reserved.`,
 } as const;
 
 // ──────────────────────────── SEO ────────────────────────────
 export const seo = {
-  title: 'Kamadhenu Junnu | Traditional South Indian Junnu',
+  title: 'Kamadhenu Junnu | Traditional Junnu Dairy — Karnataka Sale & Service',
   description:
-    'Discover Kamadhenu Junnu, a product inspired by traditional South Indian dairy heritage. Explore our product story, preparation and quality information.',
+    'Discover Kamadhenu Junnu, authentic colostrum milk Junnu (Ginnu) powder for sale and service primarily in Karnataka. Explore our story, product details, preparation, and quality information.',
 } as const;
