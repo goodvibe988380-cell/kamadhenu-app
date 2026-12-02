@@ -52,7 +52,7 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
     const cuttingBoardRimGeom = new THREE.TorusGeometry(0.65, 0.014, 8, segs);
     cuttingBoardRimGeom.rotateX(Math.PI / 2);
 
-    const wovenMatGeom = new THREE.BoxGeometry(2.15, 0.014, 1.48);
+    const wovenMatGeom = new THREE.BoxGeometry(1.78, 0.014, 1.32);
 
     // Traditional brass dessert spoon geometry
     const spoonBowlGeom = new THREE.SphereGeometry(0.075, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
@@ -145,16 +145,16 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
       }
 
       if (heroPlatterGroupRef.current) {
-        const finalePlateX = isMobile ? 0.36 : 1.32;
-        const finalePlateY = isMobile ? -0.64 : -0.62;
-        const finalePlateZ = isMobile ? 0.32 : 0.25;
+        const finalePlateX = isMobile ? 0.36 : 1.14;
+        const finalePlateY = isMobile ? -0.64 : -0.64;
+        const finalePlateZ = isMobile ? 0.30 : 0.14;
         heroPlatterGroupRef.current.position.set(
-          THREE.MathUtils.lerp(finalePlateX + 0.9, finalePlateX, enterFin),
+          THREE.MathUtils.lerp(finalePlateX + 0.75, finalePlateX, enterFin),
           finalePlateY,
           finalePlateZ
         );
-        heroPlatterGroupRef.current.rotation.set(0, -0.18 + Math.sin(clock.elapsedTime * 0.35) * 0.04, 0);
-        heroPlatterGroupRef.current.scale.setScalar(isMobile ? 0.78 : 0.92);
+        heroPlatterGroupRef.current.rotation.set(0, -0.22 + Math.sin(clock.elapsedTime * 0.35) * 0.04, 0);
+        heroPlatterGroupRef.current.scale.setScalar(isMobile ? 0.68 : 0.72);
       }
     }
   });

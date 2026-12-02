@@ -49,7 +49,8 @@ export const KitchenEnvironment: React.FC<KitchenEnvironmentProps> = ({
       lotaVessel: new THREE.LatheGeometry(lotaPts, segs),
       woodenMortar: new THREE.CylinderGeometry(0.15, 0.11, 0.24, segs),
       pestle: new THREE.CylinderGeometry(0.032, 0.025, 0.36, 14),
-      towelBase: new THREE.BoxGeometry(0.86, 0.025, 1.1),
+      coasterDisc: new THREE.CylinderGeometry(0.32, 0.34, 0.026, segs),
+      prepBowl: new THREE.CylinderGeometry(0.16, 0.11, 0.10, segs),
     };
   }, [segs]);
 
@@ -57,8 +58,9 @@ export const KitchenEnvironment: React.FC<KitchenEnvironmentProps> = ({
     const woodMat = new THREE.MeshStandardMaterial({
       map: woodTextures.map,
       bumpMap: woodTextures.bumpMap,
-      bumpScale: 0.014,
-      roughness: 0.56,
+      bumpScale: 0.015,
+      color: '#7a5234',
+      roughness: 0.52,
       metalness: 0.04,
     });
 
@@ -88,13 +90,13 @@ export const KitchenEnvironment: React.FC<KitchenEnvironmentProps> = ({
       metalness: 0.02,
     });
 
-    const linenMat = new THREE.MeshStandardMaterial({
-      color: '#f2e6cf',
-      roughness: 0.92,
-      metalness: 0,
+    const terracottaMat = new THREE.MeshStandardMaterial({
+      color: '#7c5338',
+      roughness: 0.78,
+      metalness: 0.04,
     });
 
-    return { woodMat, stoneMat, tileMat, brassMat, darkTeakMat, linenMat };
+    return { woodMat, stoneMat, tileMat, brassMat, darkTeakMat, terracottaMat };
   }, [woodTextures, tileTextures]);
 
   useEffect(() => {
@@ -152,8 +154,11 @@ export const KitchenEnvironment: React.FC<KitchenEnvironmentProps> = ({
         />
       </group>
 
-      {/* Folded natural cotton kitchen runner under prep zone */}
-      <mesh position={[1.8, -0.81, -0.1]} rotation={[0, 0.08, 0]} geometry={geometries.towelBase} material={materials.linenMat} receiveShadow />
+      {/* Turned teak coaster & brass cardamom bowl at counter back-right */}
+      <group position={[2.0, -0.805, -0.62]}>
+        <mesh geometry={geometries.coasterDisc} material={materials.terracottaMat} receiveShadow castShadow />
+        <mesh position={[0, 0.06, 0]} geometry={geometries.prepBowl} material={materials.brassMat} castShadow receiveShadow />
+      </group>
     </group>
   );
 };

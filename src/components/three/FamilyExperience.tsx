@@ -134,7 +134,7 @@ export const FamilyExperience: React.FC<FamilyExperienceProps> = ({
       map: dessertTextures.map,
       bumpMap: dessertTextures.bumpMap,
       bumpScale: 0.008,
-      color: '#f4dfab',
+      color: '#ebc978',
       roughness: 0.22,
       clearcoat: 0.7,
     });

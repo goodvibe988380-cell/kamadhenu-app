@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 
 export interface PouchTextures {
-  frontMap: THREE.CanvasTexture;
-  backMap: THREE.CanvasTexture;
-  roughnessMap: THREE.CanvasTexture;
-  bumpMap: THREE.CanvasTexture;
+  frontLabelMap: THREE.CanvasTexture;
+  backLabelMap: THREE.CanvasTexture;
+  foilColorMap: THREE.CanvasTexture;
+  foilBumpMap: THREE.CanvasTexture;
+  foilRoughnessMap: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -19,28 +20,27 @@ function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRe
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) {
     throw new Error('Could not create 2D canvas context for Three.js textures');
   }
   return [canvas, ctx];
 }
 
-function paintFoilSeams(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  // Subtle silver metallized foil gradient base
+function paintBrushedFoil(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const foil = ctx.createLinearGradient(0, 0, w, h);
-  foil.addColorStop(0, '#cfd3d7');
-  foil.addColorStop(0.25, '#eef1f4');
-  foil.addColorStop(0.5, '#b8bec5');
-  foil.addColorStop(0.75, '#e8ecf0');
-  foil.addColorStop(1, '#c3c8ce');
+  foil.addColorStop(0, '#d7dbe0');
+  foil.addColorStop(0.28, '#eef1f5');
+  foil.addColorStop(0.54, '#c7ccd2');
+  foil.addColorStop(0.8, '#ebeff3');
+  foil.addColorStop(1, '#d2d7dc');
   ctx.fillStyle = foil;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle horizontal brushed-foil micro lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  // Fine metallic brushed grain lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.lineWidth = 1;
-  for (let y = 0; y < h; y += 4) {
+  for (let y = 0; y < h; y += 3) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(w, y);
@@ -49,235 +49,220 @@ function paintFoilSeams(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /**
- * Generates realistic stand-up foil pouch textures.
- * Automatically crops whitespace around ./product-image.png and composites it
- * accurately onto the metallized front foil panel without invented packaging claims.
+ * Generates sharp, unblurred 3D stand-up foil pouch textures:
+ * - frontLabelMap: extracts ONLY the native lime-green printed front panel from
+ *   ./product-image.png using perspective-aware boundary detection, eliminating all
+ *   photographed studio backgrounds, grey edge halos, and uneven borders.
+ * - foilColorMap / foilBumpMap / foilRoughnessMap: true PBR brushed metallized foil
+ *   with crisp perimeter heat-seal crimp grooves for the 3D doypack shell.
  */
-export function createPouchTextures(onArtworkReady?: () => void): PouchTextures {
-  const w = 1024;
-  const h = 1240;
+export function createPouchTextures(
+  maxAnisotropy = 8,
+  onArtworkReady?: () => void
+): PouchTextures {
+  // Match natural native density of extracted label artwork (~404 x 683) without muddy upscaling
+  const lw = 440;
+  const lh = 688;
 
-  // 1) Front Artwork Canvas (immediate placeholder + async crisp artwork composite)
-  const [frontCanvas, frontCtx] = makeCanvas(w, h);
-  paintFoilSeams(frontCtx, w, h);
-
-  // Immediate pre-image artwork matching brand colors so first frame never renders blank
-  const padX = Math.round(w * 0.085);
-  const padY = Math.round(h * 0.055);
-  const innerW = w - padX * 2;
-  const innerH = h - padY * 2;
-
+  // 1) Front Printed Label Canvas
+  const [frontCanvas, frontCtx] = makeCanvas(lw, lh);
   frontCtx.fillStyle = '#97cc21';
-  frontCtx.fillRect(padX, padY, innerW, innerH);
+  frontCtx.fillRect(0, 0, lw, lh);
   frontCtx.strokeStyle = '#234631';
-  frontCtx.lineWidth = 10;
-  frontCtx.strokeRect(padX + 14, padY + 14, innerW - 28, innerH - 28);
-
+  frontCtx.lineWidth = 8;
+  frontCtx.strokeRect(10, 10, lw - 20, lh - 20);
   frontCtx.fillStyle = '#FFFFFF';
   frontCtx.beginPath();
-  frontCtx.arc(w / 2, h * 0.36, innerW * 0.23, 0, Math.PI * 2);
+  frontCtx.arc(lw / 2, lh * 0.34, lw * 0.25, 0, Math.PI * 2);
   frontCtx.fill();
-  frontCtx.lineWidth = 10;
+  frontCtx.lineWidth = 7;
   frontCtx.strokeStyle = '#B82925';
   frontCtx.stroke();
-
   frontCtx.fillStyle = '#234631';
-  frontCtx.font = 'bold 58px Georgia, serif';
+  frontCtx.font = 'bold 34px Georgia, serif';
   frontCtx.textAlign = 'center';
-  frontCtx.fillText('KAMADHENU', w / 2, h * 0.56);
-
+  frontCtx.fillText('KAMADHENU', lw / 2, lh * 0.56);
   frontCtx.fillStyle = '#B82925';
-  frontCtx.font = 'bold 46px sans-serif';
-  frontCtx.fillText('MILK JUNNU POWDER', w / 2, h * 0.67);
+  frontCtx.font = 'bold 26px sans-serif';
+  frontCtx.fillText('MILK JUNNU POWDER', lw / 2, lh * 0.67);
 
-  const frontMap = new THREE.CanvasTexture(frontCanvas);
-  frontMap.colorSpace = THREE.SRGBColorSpace;
-  frontMap.anisotropy = 8;
+  const frontLabelMap = new THREE.CanvasTexture(frontCanvas);
+  frontLabelMap.colorSpace = THREE.SRGBColorSpace;
+  frontLabelMap.anisotropy = Math.min(16, maxAnisotropy);
+  frontLabelMap.minFilter = THREE.LinearMipmapLinearFilter;
+  frontLabelMap.magFilter = THREE.LinearFilter;
 
-  // 2) Back Silver Foil Canvas (clean metallized backing without invented claims)
-  const [backCanvas, backCtx] = makeCanvas(w, h);
-  paintFoilSeams(backCtx, w, h);
-  backCtx.fillStyle = 'rgba(35, 70, 49, 0.9)';
-  backCtx.fillRect(padX + 36, padY + 180, innerW - 72, innerH - 360);
+  // 2) Clean Back Printed Band Canvas (harmonizes with brand without invented claims)
+  const [backCanvas, backCtx] = makeCanvas(440, 688);
+  backCtx.fillStyle = '#97cc21';
+  backCtx.fillRect(0, 0, 440, 688);
+  backCtx.fillStyle = '#234631';
+  backCtx.fillRect(28, 36, 384, 616);
   backCtx.strokeStyle = '#B88B43';
-  backCtx.lineWidth = 6;
-  backCtx.strokeRect(padX + 54, padY + 198, innerW - 108, innerH - 396);
+  backCtx.lineWidth = 4;
+  backCtx.strokeRect(42, 50, 356, 588);
   backCtx.fillStyle = '#F5EBD7';
-  backCtx.font = 'bold 52px Georgia, serif';
+  backCtx.font = 'bold 34px Georgia, serif';
   backCtx.textAlign = 'center';
-  backCtx.fillText('KAMADHENU JUNNU', w / 2, h * 0.44);
+  backCtx.fillText('KAMADHENU', 220, 260);
   backCtx.fillStyle = '#D4A95A';
-  backCtx.font = '600 30px sans-serif';
-  backCtx.fillText('100g', w / 2, h * 0.50);
-  backCtx.fillStyle = 'rgba(245, 235, 215, 0.78)';
-  backCtx.font = '500 24px sans-serif';
-  backCtx.fillText('Traditional Colostrum Milk Dessert Mix', w / 2, h * 0.57);
+  backCtx.font = 'bold 20px Georgia, serif';
+  backCtx.fillText('MILK JUNNU POWDER', 220, 304);
+  backCtx.fillStyle = 'rgba(245, 235, 215, 0.85)';
+  backCtx.font = '500 15px sans-serif';
+  backCtx.fillText('Traditional Colostrum Milk Dessert Mix', 220, 355);
+  backCtx.fillText('Net Qty: 100g', 220, 392);
 
-  const backMap = new THREE.CanvasTexture(backCanvas);
-  backMap.colorSpace = THREE.SRGBColorSpace;
-  backMap.anisotropy = 4;
+  const backLabelMap = new THREE.CanvasTexture(backCanvas);
+  backLabelMap.colorSpace = THREE.SRGBColorSpace;
+  backLabelMap.anisotropy = Math.min(16, maxAnisotropy);
 
-  // 3) Bump Map for foil heat-seal crimps along perimeter + tear notch
-  const [bumpCanvas, bumpCtx] = makeCanvas(512, 620);
-  bumpCtx.fillStyle = '#808080';
-  bumpCtx.fillRect(0, 0, 512, 620);
+  // 3) Brushed Metallized Silver Foil Base + Heat-Seal Crimp Maps for Doypack Body
+  const [foilColorCanvas, foilColorCtx] = makeCanvas(512, 640);
+  paintBrushedFoil(foilColorCtx, 512, 640);
+  const foilColorMap = new THREE.CanvasTexture(foilColorCanvas);
+  foilColorMap.colorSpace = THREE.SRGBColorSpace;
+  foilColorMap.anisotropy = Math.min(8, maxAnisotropy);
 
-  // Subtle horizontal crimp ridges at top/bottom heat seals
-  for (let y = 0; y < 38; y += 4) {
-    bumpCtx.fillStyle = y % 8 === 0 ? '#b8b8b8' : '#585858';
-    bumpCtx.fillRect(0, y, 512, 2);
+  const [foilBumpCanvas, foilBumpCtx] = makeCanvas(512, 640);
+  foilBumpCtx.fillStyle = '#808080';
+  foilBumpCtx.fillRect(0, 0, 512, 640);
+
+  // Crisp heat-seal crimp ridges ONLY on outer perimeter fins & top/bottom seals
+  for (let y = 0; y < 44; y += 4) {
+    foilBumpCtx.fillStyle = y % 8 === 0 ? '#bcbcbc' : '#505050';
+    foilBumpCtx.fillRect(0, y, 512, 2);
   }
-  for (let y = 582; y < 620; y += 4) {
-    bumpCtx.fillStyle = y % 8 === 0 ? '#b8b8b8' : '#585858';
-    bumpCtx.fillRect(0, y, 512, 2);
+  for (let y = 602; y < 640; y += 4) {
+    foilBumpCtx.fillStyle = y % 8 === 0 ? '#bcbcbc' : '#505050';
+    foilBumpCtx.fillRect(0, y, 512, 2);
   }
-  // Vertical crimp ridges along left & right seals
-  for (let x = 0; x < 28; x += 4) {
-    bumpCtx.fillStyle = x % 8 === 0 ? '#aeaeae' : '#606060';
-    bumpCtx.fillRect(x, 0, 2, 620);
-    bumpCtx.fillRect(512 - x - 2, 0, 2, 620);
+  for (let x = 0; x < 34; x += 4) {
+    foilBumpCtx.fillStyle = x % 8 === 0 ? '#b4b4b4' : '#585858';
+    foilBumpCtx.fillRect(x, 0, 2, 640);
+    foilBumpCtx.fillRect(512 - x - 2, 0, 2, 640);
   }
-  // Subtle natural pouch crease shading
-  const crease = bumpCtx.createLinearGradient(0, 0, 512, 620);
-  crease.addColorStop(0, 'rgba(255,255,255,0.08)');
-  crease.addColorStop(0.5, 'rgba(0,0,0,0.06)');
-  crease.addColorStop(1, 'rgba(255,255,255,0.08)');
-  bumpCtx.fillStyle = crease;
-  bumpCtx.fillRect(30, 40, 452, 540);
+  const foilBumpMap = new THREE.CanvasTexture(foilBumpCanvas);
+  foilBumpMap.anisotropy = Math.min(8, maxAnisotropy);
 
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.anisotropy = 4;
+  const [foilRoughCanvas, foilRoughCtx] = makeCanvas(512, 640);
+  foilRoughCtx.fillStyle = '#484848'; // Satin metallic sheen
+  foilRoughCtx.fillRect(0, 0, 512, 640);
+  foilRoughCtx.fillStyle = '#5c5c5c'; // Matte-crimped heat seal bands
+  foilRoughCtx.fillRect(0, 0, 512, 44);
+  foilRoughCtx.fillRect(0, 602, 512, 38);
+  foilRoughCtx.fillRect(0, 0, 32, 640);
+  foilRoughCtx.fillRect(480, 0, 32, 640);
+  const foilRoughnessMap = new THREE.CanvasTexture(foilRoughCanvas);
 
-  // 4) Roughness Map: glossy film center + semi-brushed metallized borders
-  const [roughCanvas, roughCtx] = makeCanvas(512, 620);
-  roughCtx.fillStyle = '#525252'; // Foil seals
-  roughCtx.fillRect(0, 0, 512, 620);
-  roughCtx.fillStyle = '#383838'; // Gloss laminated printed face
-  roughCtx.fillRect(32, 34, 448, 552);
-
-  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-  roughnessMap.anisotropy = 4;
-
-  // Async Load Real Product Artwork (/product-image.png) & Tight-Crop White Margin
+  // 4) Load Real Packaging Image (./product-image.png) and Perform Scanline Perspective Rectification
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
     try {
       const iw = img.width;
       const ih = img.height;
-      const [, probeCtx] = makeCanvas(iw, ih);
-      probeCtx.drawImage(img, 0, 0);
-      const imgData = probeCtx.getImageData(0, 0, iw, ih);
-      const { data } = imgData;
+      const [, srcCtx] = makeCanvas(iw, ih);
+      srcCtx.drawImage(img, 0, 0);
+      const srcImg = srcCtx.getImageData(0, 0, iw, ih);
+      const sData = srcImg.data;
 
-      // Flood-fill outer neutral white/gray photo studio backdrop from edges so internal white circles stay untouched
-      const visited = new Uint8Array(iw * ih);
-      const queue = new Int32Array(iw * ih);
-      let head = 0;
-      let tail = 0;
-
-      const isBackdropPixel = (idx4: number) => {
-        const r = data[idx4];
-        const g = data[idx4 + 1];
-        const b = data[idx4 + 2];
-        const a = data[idx4 + 3];
-        if (a < 30) return true;
-        const maxC = Math.max(r, g, b);
-        const minC = Math.min(r, g, b);
-        return maxC > 195 && maxC - minC < 26;
+      // Detect exact left/right bounds of the lime-green printed front panel per scanline
+      const isGreenLabelPixel = (x: number, y: number) => {
+        const idx = (y * iw + x) * 4;
+        const r = sData[idx];
+        const g = sData[idx + 1];
+        const b = sData[idx + 2];
+        return g - b > 42 && g > 105 && r < 220;
       };
 
-      const pushEdge = (x: number, y: number) => {
-        const pIdx = y * iw + x;
-        if (visited[pIdx]) return;
-        if (isBackdropPixel(pIdx * 4)) {
-          visited[pIdx] = 1;
-          queue[tail++] = pIdx;
+      // Find vertical span of green panel around horizontal center
+      let yStart = 66;
+      let yEnd = ih - 76;
+      for (let y = 30; y < Math.floor(ih * 0.25); y++) {
+        let count = 0;
+        for (let x = Math.floor(iw * 0.25); x < Math.floor(iw * 0.75); x++) {
+          if (isGreenLabelPixel(x, y)) count++;
         }
-      };
-
-      for (let x = 0; x < iw; x++) {
-        pushEdge(x, 0);
-        pushEdge(x, ih - 1);
+        if (count > iw * 0.32) {
+          yStart = y + 3; // Step cleanly inside curved upper foil rim
+          break;
+        }
       }
-      for (let y = 0; y < ih; y++) {
-        pushEdge(0, y);
-        pushEdge(iw - 1, y);
-      }
-
-      while (head < tail) {
-        const pIdx = queue[head++];
-        const px = pIdx % iw;
-        const py = (pIdx - px) / iw;
-        data[pIdx * 4 + 3] = 0; // Transparent outside pouch
-
-        if (px > 0) pushEdge(px - 1, py);
-        if (px < iw - 1) pushEdge(px + 1, py);
-        if (py > 0) pushEdge(px, py - 1);
-        if (py < ih - 1) pushEdge(px, py + 1);
+      for (let y = ih - 30; y > Math.floor(ih * 0.75); y--) {
+        let count = 0;
+        for (let x = Math.floor(iw * 0.28); x < Math.floor(iw * 0.72); x++) {
+          if (isGreenLabelPixel(x, y)) count++;
+        }
+        if (count > iw * 0.30) {
+          yEnd = y - 4; // Step cleanly inside bottom curved seam
+          break;
+        }
       }
 
-      let minX = iw;
-      let minY = ih;
-      let maxX = 0;
-      let maxY = 0;
-
-      for (let y = 0; y < ih; y++) {
-        for (let x = 0; x < iw; x++) {
-          const a = data[(y * iw + x) * 4 + 3];
-          if (a > 20) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
+      // Compute smoothed left(y) and right(y) edge lines across the printed panel
+      const rowLeft = new Float32Array(lh);
+      const rowRight = new Float32Array(lh);
+      for (let dy = 0; dy < lh; dy++) {
+        const sy = Math.round(THREE.MathUtils.lerp(yStart, yEnd, dy / (lh - 1)));
+        let lEdge = iw * 0.22;
+        let rEdge = iw * 0.78;
+        for (let x = Math.floor(iw * 0.14); x < Math.floor(iw * 0.45); x++) {
+          if (isGreenLabelPixel(x, sy)) {
+            lEdge = x + 3; // Inset slightly past any silver edge fringe
+            break;
           }
         }
+        for (let x = Math.floor(iw * 0.86); x > Math.floor(iw * 0.55); x--) {
+          if (isGreenLabelPixel(x, sy)) {
+            rEdge = x - 3;
+            break;
+          }
+        }
+        // Clamp against curved corner notches at very top & bottom so label stays full-bleed green
+        const vNorm = dy / (lh - 1);
+        if (vNorm < 0.05 || vNorm > 0.94) {
+          lEdge = Math.min(lEdge, 140);
+          rEdge = Math.max(rEdge, 540);
+        }
+        rowLeft[dy] = lEdge;
+        rowRight[dy] = rEdge;
       }
 
-      probeCtx.putImageData(imgData, 0, 0);
+      // Resample using bilinear interpolation directly into frontCanvas (sharp, unblurred, zero grey border)
+      const outImg = frontCtx.createImageData(lw, lh);
+      const oData = outImg.data;
 
-      const cropW = Math.max(10, maxX - minX);
-      const cropH = Math.max(10, maxY - minY);
+      const sampleBilinear = (sx: number, sy: number, ch: number) => {
+        const x0 = Math.max(0, Math.min(iw - 2, Math.floor(sx)));
+        const y0 = Math.max(0, Math.min(ih - 2, Math.floor(sy)));
+        const fx = sx - x0;
+        const fy = sy - y0;
+        const i00 = (y0 * iw + x0) * 4 + ch;
+        const i10 = (y0 * iw + x0 + 1) * 4 + ch;
+        const i01 = ((y0 + 1) * iw + x0) * 4 + ch;
+        const i11 = ((y0 + 1) * iw + x0 + 1) * 4 + ch;
+        const top = sData[i00] * (1 - fx) + sData[i10] * fx;
+        const bot = sData[i01] * (1 - fx) + sData[i11] * fx;
+        return top * (1 - fy) + bot * fy;
+      };
 
-      paintFoilSeams(frontCtx, w, h);
+      for (let dy = 0; dy < lh; dy++) {
+        const sy = THREE.MathUtils.lerp(yStart, yEnd, dy / (lh - 1));
+        const xL = rowLeft[dy];
+        const xR = rowRight[dy];
+        for (let dx = 0; dx < lw; dx++) {
+          const sx = THREE.MathUtils.lerp(xL, xR, dx / (lw - 1));
+          const oIdx = (dy * lw + dx) * 4;
+          oData[oIdx] = Math.round(sampleBilinear(sx, sy, 0));
+          oData[oIdx + 1] = Math.round(sampleBilinear(sx, sy, 1));
+          oData[oIdx + 2] = Math.round(sampleBilinear(sx, sy, 2));
+          oData[oIdx + 3] = 255;
+        }
+      }
 
-      // Composite cutout authentic Kamadhenu pouch artwork cleanly to full bleed on foil base
-      const [cropCanvas, cropCtx] = makeCanvas(w, h);
-      cropCtx.drawImage(
-        probeCtx.canvas,
-        minX + 3,
-        minY + 3,
-        Math.max(10, cropW - 6),
-        Math.max(10, cropH - 6),
-        0,
-        0,
-        w,
-        h
-      );
-      frontCtx.drawImage(cropCanvas, 0, 0);
-
-      // Clean crisp brushed metallic foil trim framing pouch outer heat-seal borders
-      const rimThick = 24;
-      const topSeal = 44;
-      const foilTrim = frontCtx.createLinearGradient(0, 0, w, 0);
-      foilTrim.addColorStop(0, '#c6cbd0');
-      foilTrim.addColorStop(0.5, '#e8ecf0');
-      foilTrim.addColorStop(1, '#c6cbd0');
-      frontCtx.fillStyle = foilTrim;
-      frontCtx.fillRect(0, 0, w, topSeal);
-      frontCtx.fillRect(0, h - 22, w, 22);
-      frontCtx.fillRect(0, 0, rimThick, h);
-      frontCtx.fillRect(w - rimThick, 0, rimThick, h);
-
-      // Subtle glossy film highlight across pouch belly
-      const spec = frontCtx.createLinearGradient(0, 0, w * 0.45, h);
-      spec.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
-      spec.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
-      spec.addColorStop(1, 'rgba(0, 0, 0, 0.04)');
-      frontCtx.fillStyle = spec;
-      frontCtx.fillRect(0, 0, w, h);
-
-      frontMap.needsUpdate = true;
+      frontCtx.putImageData(outImg, 0, 0);
+      frontLabelMap.needsUpdate = true;
       onArtworkReady?.();
     } catch {
       onArtworkReady?.();
@@ -289,15 +274,17 @@ export function createPouchTextures(onArtworkReady?: () => void): PouchTextures 
   img.src = './product-image.png';
 
   return {
-    frontMap,
-    backMap,
-    roughnessMap,
-    bumpMap,
+    frontLabelMap,
+    backLabelMap,
+    foilColorMap,
+    foilBumpMap,
+    foilRoughnessMap,
     dispose: () => {
-      frontMap.dispose();
-      backMap.dispose();
-      roughnessMap.dispose();
-      bumpMap.dispose();
+      frontLabelMap.dispose();
+      backLabelMap.dispose();
+      foilColorMap.dispose();
+      foilBumpMap.dispose();
+      foilRoughnessMap.dispose();
     },
   };
 }
@@ -388,7 +375,6 @@ export function createKitchenTileMaps(): SurfaceTextureSet {
         ctx.fillStyle = warmth;
         ctx.fillRect(tx + gap / 2, r * tileH + gap / 2, tileW - gap, tileH - gap);
 
-        // Subtle kiln glaze edge tint
         ctx.strokeStyle = 'rgba(184, 139, 67, 0.16)';
         ctx.lineWidth = 2;
         ctx.strokeRect(tx + gap / 2 + 2, r * tileH + gap / 2 + 2, tileW - gap - 4, tileH - gap - 4);
@@ -488,9 +474,9 @@ export function createJunnuDessertMaps(): SurfaceTextureSet {
   const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
 
   const grad = ctx.createLinearGradient(0, 0, 0, size);
-  grad.addColorStop(0, '#dfac58'); // Rich top caramelised custard tint
+  grad.addColorStop(0, '#dfac58');
   grad.addColorStop(0.25, '#eed08a');
-  grad.addColorStop(1, '#f5e4b4'); // Smooth creamy colostrum ivory body
+  grad.addColorStop(1, '#f5e4b4');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -545,7 +531,6 @@ export function createWovenRunnerMaps(): SurfaceTextureSet {
   bumpCtx.fillStyle = '#808080';
   bumpCtx.fillRect(0, 0, size, size);
 
-  // Subtle weave lines
   for (let i = 0; i < size; i += 6) {
     ctx.fillStyle = i % 12 === 0 ? 'rgba(184, 139, 67, 0.14)' : 'rgba(35, 70, 49, 0.04)';
     ctx.fillRect(i, 0, 2, size);
@@ -555,7 +540,6 @@ export function createWovenRunnerMaps(): SurfaceTextureSet {
     bumpCtx.fillRect(i, 0, 3, size);
   }
 
-  // Heritage forest-green & gold woven border stripes along left & right edges
   ctx.fillStyle = '#234631';
   ctx.fillRect(10, 0, 14, size);
   ctx.fillRect(size - 24, 0, 14, size);
@@ -564,14 +548,12 @@ export function createWovenRunnerMaps(): SurfaceTextureSet {
   ctx.fillRect(size - 33, 0, 5, size);
 
   const map = new THREE.CanvasTexture(canvas);
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(1, 2);
   map.colorSpace = THREE.SRGBColorSpace;
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.repeat.set(1, 2);
 
   return {

@@ -124,7 +124,7 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
 
     if (movingSliceRef.current) {
       const mx = THREE.MathUtils.lerp(0.28, 1.18, moveT);
-      const my = 0.13 + Math.sin(moveT * Math.PI) * 0.36 + (liftT - dropT) * 0.12;
+      const my = 0.13 + Math.sin(moveT * Math.PI) * 0.14 + (liftT - dropT) * 0.06;
       const mz = THREE.MathUtils.lerp(-0.18, 0.56, moveT);
       const mrY = THREE.MathUtils.lerp(0.18, -0.24, moveT);
 
@@ -137,7 +137,7 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
     if (serverBladeRef.current) {
       serverBladeRef.current.visible = p > 0.63 && p < 0.77;
       const sx = THREE.MathUtils.lerp(0.28, 1.18, moveT) + dropT * 0.65;
-      const sy = 0.005 + Math.sin(moveT * Math.PI) * 0.36 + (liftT - dropT) * 0.12;
+      const sy = 0.005 + Math.sin(moveT * Math.PI) * 0.14 + (liftT - dropT) * 0.06;
       const sz = THREE.MathUtils.lerp(-0.18, 0.56, moveT);
       serverBladeRef.current.position.set(sx, sy, sz);
       serverBladeRef.current.rotation.set(0, -0.15, 0);

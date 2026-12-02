@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -63,15 +63,18 @@ const KamadhenuWorld: React.FC<WorldProps> = ({
   quality,
   onSceneReady,
 }) => {
+  const { gl } = useThree();
+  const maxAniso = useMemo(() => Math.min(8, gl.capabilities.getMaxAnisotropy() || 4), [gl]);
+
   const textures = useMemo(() => {
-    const pouch = createPouchTextures(onSceneReady);
+    const pouch = createPouchTextures(maxAniso, onSceneReady);
     const wood = createWoodCounterMaps();
     const tiles = createKitchenTileMaps();
     const copper = createHammeredCopperMaps();
     const dessert = createJunnuDessertMaps();
     const runner = createWovenRunnerMaps();
     return { pouch, wood, tiles, copper, dessert, runner };
-  }, [onSceneReady]);
+  }, [maxAniso, onSceneReady]);
 
   useEffect(() => {
     return () => {
@@ -281,15 +284,17 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
         <div className="kj3d-canvas-wrap" aria-hidden="true">
           <Canvas
             shadows
-            dpr={quality === 'mobile' ? [1, 1.5] : [1, 2]}
-            camera={{ position: [-0.08, 0.22, 4.85], fov: 38, near: 0.1, far: 40 }}
+            dpr={quality === 'mobile' ? [1, 1.75] : [1, 2]}
+            camera={{ position: [0.06, 0.24, 4.65], fov: 36, near: 0.1, far: 40 }}
             gl={{
               antialias: true,
               alpha: false,
               powerPreference: 'high-performance',
-              toneMappingExposure: 1.06,
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.02,
             }}
-            onCreated={() => {
+            onCreated={({ gl }) => {
+              gl.outputColorSpace = THREE.SRGBColorSpace;
               setSceneReady(true);
             }}
           >
