@@ -9,10 +9,6 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Builds a subtly tapered, beveled rectangular Junnu custard slice geometry
- * with rounded organic shoulders so edges catch soft appetizing macro light.
- */
 function buildBeveledJunnuPiece(
   w: number,
   h: number,
@@ -52,12 +48,14 @@ interface JunnuDessertModelProps {
   mode: 'platter-stack' | 'cutting-tray';
   progress: React.MutableRefObject<number>;
   quality: QualityTier;
+  demoTimeRef?: React.MutableRefObject<number>;
 }
 
 export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
   dessertTextures,
   mode,
   progress,
+  demoTimeRef,
 }) => {
   const movingSliceRef = useRef<THREE.Group>(null);
   const serverBladeRef = useRef<THREE.Group>(null);
@@ -67,10 +65,11 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
     const smallPiece = buildBeveledJunnuPiece(0.24, 0.21, 0.21, 0.024);
     const wholeCake = new THREE.CylinderGeometry(0.46, 0.49, 0.26, 36);
     const caramelCap = new THREE.CylinderGeometry(0.458, 0.46, 0.032, 36);
-    const serverBlade = new THREE.BoxGeometry(0.32, 0.012, 0.26);
-    const serverHandle = new THREE.CylinderGeometry(0.015, 0.02, 0.58, 12);
+    const serverBlade = new THREE.BoxGeometry(0.30, 0.010, 0.26);
+    const serverHandle = new THREE.CylinderGeometry(0.015, 0.02, 0.56, 12);
+    const garnishFleck = new THREE.SphereGeometry(0.014, 6, 6);
 
-    return { heroPiece, smallPiece, wholeCake, caramelCap, serverBlade, serverHandle };
+    return { heroPiece, smallPiece, wholeCake, caramelCap, serverBlade, serverHandle, garnishFleck };
   }, []);
 
   const materials = useMemo(() => {
@@ -78,23 +77,23 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
       map: dessertTextures.map,
       bumpMap: dessertTextures.bumpMap,
       bumpScale: 0.008,
-      color: '#f7e5b4',
-      roughness: 0.22,
+      color: '#f8e7b8',
+      roughness: 0.20,
       metalness: 0.0,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.16,
-      sheen: 0.45,
-      sheenColor: new THREE.Color('#fff5dc'),
-      reflectivity: 0.6,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.14,
+      sheen: 0.48,
+      sheenColor: new THREE.Color('#fff6de'),
+      reflectivity: 0.65,
     });
 
     const caramelCapMat = new THREE.MeshPhysicalMaterial({
-      color: '#cf9440',
+      color: '#cf923d',
       bumpMap: dessertTextures.bumpMap,
       bumpScale: 0.006,
-      roughness: 0.2,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.14,
+      roughness: 0.18,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
     });
 
     const brassServerMat = new THREE.MeshStandardMaterial({
@@ -103,7 +102,13 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
       roughness: 0.2,
     });
 
-    return { junnuMat, caramelCapMat, brassServerMat };
+    const garnishMat = new THREE.MeshStandardMaterial({
+      color: '#6b8c42',
+      roughness: 0.65,
+      metalness: 0.0,
+    });
+
+    return { junnuMat, caramelCapMat, brassServerMat, garnishMat };
   }, [dessertTextures]);
 
   useEffect(() => {
@@ -116,31 +121,33 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
   useFrame(({ clock }) => {
     if (mode !== 'cutting-tray') return;
     const p = progress.current;
+    const tSec = demoTimeRef ? demoTimeRef.current : clock.elapsedTime;
 
-    // Portioning transfer: slice gently separates from steamed loaf & arrives on platter (0.64 -> 0.74)
-    const liftT = smoothstep(0.64, 0.69, p);
-    const moveT = smoothstep(0.67, 0.73, p);
-    const dropT = smoothstep(0.71, 0.75, p);
+    // Portioning transfer during Beat 6 (0.675 -> 0.768)
+    const liftT = smoothstep(0.675, 0.715, p);
+    const moveT = smoothstep(0.695, 0.75, p);
+    const dropT = smoothstep(0.738, 0.77, p);
 
     if (movingSliceRef.current) {
-      const mx = THREE.MathUtils.lerp(0.28, 1.18, moveT);
-      const my = 0.13 + Math.sin(moveT * Math.PI) * 0.14 + (liftT - dropT) * 0.06;
-      const mz = THREE.MathUtils.lerp(-0.18, 0.56, moveT);
-      const mrY = THREE.MathUtils.lerp(0.18, -0.24, moveT);
+      const mx = THREE.MathUtils.lerp(0.28, 1.02, moveT);
+      const my = 0.165 + Math.sin(moveT * Math.PI) * 0.16 + (liftT - dropT) * 0.05;
+      const mz = THREE.MathUtils.lerp(-0.18, 0.48, moveT);
+      const mrY = THREE.MathUtils.lerp(0.18, -0.22, moveT);
 
       movingSliceRef.current.position.set(mx, my, mz);
       movingSliceRef.current.rotation.set(0, mrY, 0);
-      const wobble = dropT > 0.4 && dropT < 0.99 ? Math.sin(clock.elapsedTime * 18) * 0.025 * (1 - dropT) : 0;
+      const wobble = dropT > 0.35 && dropT < 0.99 ? Math.sin(tSec * 18) * 0.025 * (1 - dropT) : 0;
       movingSliceRef.current.rotation.z = wobble;
     }
 
     if (serverBladeRef.current) {
-      serverBladeRef.current.visible = p > 0.63 && p < 0.77;
-      const sx = THREE.MathUtils.lerp(0.28, 1.18, moveT) + dropT * 0.65;
-      const sy = 0.005 + Math.sin(moveT * Math.PI) * 0.14 + (liftT - dropT) * 0.06;
-      const sz = THREE.MathUtils.lerp(-0.18, 0.56, moveT);
+      serverBladeRef.current.visible = p > 0.66 && p < 0.785;
+      const sx = THREE.MathUtils.lerp(0.28, 1.02, moveT) + dropT * 0.58;
+      // Rest blade cleanly underneath slice bottom (slice half-height = 0.12)
+      const sy = 0.036 + Math.sin(moveT * Math.PI) * 0.16 + (liftT - dropT) * 0.05;
+      const sz = THREE.MathUtils.lerp(-0.18, 0.48, moveT);
       serverBladeRef.current.position.set(sx, sy, sz);
-      serverBladeRef.current.rotation.set(0, -0.15, 0);
+      serverBladeRef.current.rotation.set(0, -0.14, 0);
     }
   });
 
@@ -148,25 +155,34 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
     return (
       <group name="junnu-cutting-assembly">
         {/* Steamed whole Junnu loaf awaiting slicing */}
-        <group position={[0, 0.14, -0.24]}>
+        <group position={[0, 0.155, -0.24]}>
           <mesh geometry={geometries.wholeCake} material={materials.junnuMat} castShadow receiveShadow />
           <mesh position={[0, 0.125, 0]} geometry={geometries.caramelCap} material={materials.caramelCapMat} castShadow />
+          {[
+            [-0.12, 0.144, 0.05],
+            [0.08, 0.144, -0.09],
+            [0.14, 0.144, 0.08],
+            [-0.04, 0.144, -0.14],
+          ].map(([gx, gy, gz], idx) => (
+            <mesh key={idx} position={[gx, gy, gz]} scale={[1.4, 0.5, 0.9]} geometry={geometries.garnishFleck} material={materials.garnishMat} />
+          ))}
         </group>
 
         {/* Portion slice lifting & plating smoothly */}
-        <group ref={movingSliceRef} position={[0.28, 0.13, -0.18]}>
+        <group ref={movingSliceRef} position={[0.28, 0.165, -0.18]}>
           <mesh geometry={geometries.heroPiece} material={materials.junnuMat} castShadow receiveShadow />
           <mesh position={[0, 0.115, 0]} scale={[0.28, 0.028, 0.24]}>
             <boxGeometry args={[1, 1, 1]} />
             <primitive object={materials.caramelCapMat} attach="material" />
           </mesh>
+          <mesh position={[0.02, 0.132, -0.01]} scale={[1.3, 0.5, 0.9]} geometry={geometries.garnishFleck} material={materials.garnishMat} />
         </group>
 
-        {/* Brass pastry server spatula */}
-        <group ref={serverBladeRef} position={[0.28, 0.005, -0.18]}>
+        {/* Brass pastry server spatula cleanly beneath the lifted slice */}
+        <group ref={serverBladeRef} position={[0.28, 0.036, -0.18]}>
           <mesh geometry={geometries.serverBlade} material={materials.brassServerMat} castShadow />
           <mesh
-            position={[0.38, 0.08, 0]}
+            position={[0.37, 0.08, 0]}
             rotation={[0, 0, Math.PI * 0.42]}
             geometry={geometries.serverHandle}
             material={materials.brassServerMat}
@@ -177,7 +193,6 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
     );
   }
 
-  // Platter stack arrangement (used in ServingScene hero plate, Family table & Scene 07 Finale)
   return (
     <group name="junnu-platter-pieces">
       <group position={[-0.18, 0.15, 0.06]} rotation={[0, 0.16, 0]}>
@@ -186,6 +201,8 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
           <boxGeometry args={[1, 1, 1]} />
           <primitive object={materials.caramelCapMat} attach="material" />
         </mesh>
+        <mesh position={[0.02, 0.132, 0.02]} scale={[1.3, 0.5, 0.9]} geometry={geometries.garnishFleck} material={materials.garnishMat} />
+        <mesh position={[-0.04, 0.132, -0.03]} scale={[1.1, 0.5, 0.8]} geometry={geometries.garnishFleck} material={materials.garnishMat} />
       </group>
 
       <group position={[0.16, 0.14, 0.12]} rotation={[0, -0.28, 0]}>
@@ -194,6 +211,7 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
           <boxGeometry args={[1, 1, 1]} />
           <primitive object={materials.caramelCapMat} attach="material" />
         </mesh>
+        <mesh position={[0.01, 0.118, -0.01]} scale={[1.2, 0.5, 0.8]} geometry={geometries.garnishFleck} material={materials.garnishMat} />
       </group>
 
       <group position={[-0.02, 0.14, -0.2]} rotation={[0, 0.35, 0]}>
@@ -202,6 +220,7 @@ export const JunnuDessertModel: React.FC<JunnuDessertModelProps> = ({
           <boxGeometry args={[1, 1, 1]} />
           <primitive object={materials.caramelCapMat} attach="material" />
         </mesh>
+        <mesh position={[-0.02, 0.118, 0.02]} scale={[1.2, 0.5, 0.8]} geometry={geometries.garnishFleck} material={materials.garnishMat} />
       </group>
     </group>
   );

@@ -29,16 +29,16 @@ function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRe
 
 function paintBrushedFoil(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const foil = ctx.createLinearGradient(0, 0, w, h);
-  foil.addColorStop(0, '#d7dbe0');
-  foil.addColorStop(0.28, '#eef1f5');
-  foil.addColorStop(0.54, '#c7ccd2');
-  foil.addColorStop(0.8, '#ebeff3');
-  foil.addColorStop(1, '#d2d7dc');
+  foil.addColorStop(0, '#b3bac2');
+  foil.addColorStop(0.28, '#cbd1d8');
+  foil.addColorStop(0.54, '#a6aeb7');
+  foil.addColorStop(0.8, '#c7cdd5');
+  foil.addColorStop(1, '#aeb5be');
   ctx.fillStyle = foil;
   ctx.fillRect(0, 0, w, h);
 
   // Fine metallic brushed grain lines
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
   ctx.lineWidth = 1;
   for (let y = 0; y < h; y += 3) {
     ctx.beginPath();
@@ -51,13 +51,13 @@ function paintBrushedFoil(ctx: CanvasRenderingContext2D, w: number, h: number) {
 /**
  * Generates sharp, unblurred 3D stand-up foil pouch textures:
  * - frontLabelMap: extracts ONLY the native lime-green printed front panel from
- *   ./product-image.png using perspective-aware boundary detection, eliminating all
+ *   ./product-image.webp using perspective-aware boundary detection, eliminating all
  *   photographed studio backgrounds, grey edge halos, and uneven borders.
  * - foilColorMap / foilBumpMap / foilRoughnessMap: true PBR brushed metallized foil
  *   with crisp perimeter heat-seal crimp grooves for the 3D doypack shell.
  */
 export function createPouchTextures(
-  maxAnisotropy = 8,
+  maxAnisotropy = 6,
   onArtworkReady?: () => void
 ): PouchTextures {
   // Match natural native density of extracted label artwork (~404 x 683) without muddy upscaling
@@ -88,12 +88,13 @@ export function createPouchTextures(
 
   const frontLabelMap = new THREE.CanvasTexture(frontCanvas);
   frontLabelMap.colorSpace = THREE.SRGBColorSpace;
-  frontLabelMap.anisotropy = Math.min(16, maxAnisotropy);
+  frontLabelMap.anisotropy = Math.min(8, maxAnisotropy);
   frontLabelMap.minFilter = THREE.LinearMipmapLinearFilter;
   frontLabelMap.magFilter = THREE.LinearFilter;
 
-  // 2) Clean Back Printed Band Canvas (harmonizes with brand without invented claims)
-  const [backCanvas, backCtx] = makeCanvas(440, 688);
+  // 2) Compact Back Printed Band Canvas (harmonizes with brand without invented claims)
+  const [backCanvas, backCtx] = makeCanvas(220, 344);
+  backCtx.scale(0.5, 0.5);
   backCtx.fillStyle = '#97cc21';
   backCtx.fillRect(0, 0, 440, 688);
   backCtx.fillStyle = '#234631';
@@ -115,47 +116,47 @@ export function createPouchTextures(
 
   const backLabelMap = new THREE.CanvasTexture(backCanvas);
   backLabelMap.colorSpace = THREE.SRGBColorSpace;
-  backLabelMap.anisotropy = Math.min(16, maxAnisotropy);
+  backLabelMap.anisotropy = Math.min(4, maxAnisotropy);
 
-  // 3) Brushed Metallized Silver Foil Base + Heat-Seal Crimp Maps for Doypack Body
-  const [foilColorCanvas, foilColorCtx] = makeCanvas(512, 640);
-  paintBrushedFoil(foilColorCtx, 512, 640);
+  // 3) Compact Brushed Metallized Silver Foil Base + Heat-Seal Crimp Maps (256x320)
+  const [foilColorCanvas, foilColorCtx] = makeCanvas(256, 320);
+  paintBrushedFoil(foilColorCtx, 256, 320);
   const foilColorMap = new THREE.CanvasTexture(foilColorCanvas);
   foilColorMap.colorSpace = THREE.SRGBColorSpace;
-  foilColorMap.anisotropy = Math.min(8, maxAnisotropy);
+  foilColorMap.anisotropy = Math.min(6, maxAnisotropy);
 
-  const [foilBumpCanvas, foilBumpCtx] = makeCanvas(512, 640);
+  const [foilBumpCanvas, foilBumpCtx] = makeCanvas(256, 320);
   foilBumpCtx.fillStyle = '#808080';
-  foilBumpCtx.fillRect(0, 0, 512, 640);
+  foilBumpCtx.fillRect(0, 0, 256, 320);
 
-  // Crisp heat-seal crimp ridges ONLY on outer perimeter fins & top/bottom seals
-  for (let y = 0; y < 44; y += 4) {
-    foilBumpCtx.fillStyle = y % 8 === 0 ? '#bcbcbc' : '#505050';
-    foilBumpCtx.fillRect(0, y, 512, 2);
+  for (let y = 0; y < 22; y += 3) {
+    foilBumpCtx.fillStyle = y % 6 === 0 ? '#b8b8b8' : '#585858';
+    foilBumpCtx.fillRect(0, y, 256, 1.5);
   }
-  for (let y = 602; y < 640; y += 4) {
-    foilBumpCtx.fillStyle = y % 8 === 0 ? '#bcbcbc' : '#505050';
-    foilBumpCtx.fillRect(0, y, 512, 2);
+  for (let y = 300; y < 320; y += 3) {
+    foilBumpCtx.fillStyle = y % 6 === 0 ? '#b8b8b8' : '#585858';
+    foilBumpCtx.fillRect(0, y, 256, 1.5);
   }
-  for (let x = 0; x < 34; x += 4) {
-    foilBumpCtx.fillStyle = x % 8 === 0 ? '#b4b4b4' : '#585858';
-    foilBumpCtx.fillRect(x, 0, 2, 640);
-    foilBumpCtx.fillRect(512 - x - 2, 0, 2, 640);
+  for (let x = 0; x < 18; x += 3) {
+    foilBumpCtx.fillStyle = x % 6 === 0 ? '#b0b0b0' : '#5e5e5e';
+    foilBumpCtx.fillRect(x, 0, 1.5, 320);
+    foilBumpCtx.fillRect(256 - x - 1.5, 0, 1.5, 320);
   }
   const foilBumpMap = new THREE.CanvasTexture(foilBumpCanvas);
-  foilBumpMap.anisotropy = Math.min(8, maxAnisotropy);
+  foilBumpMap.anisotropy = Math.min(4, maxAnisotropy);
 
-  const [foilRoughCanvas, foilRoughCtx] = makeCanvas(512, 640);
-  foilRoughCtx.fillStyle = '#484848'; // Satin metallic sheen
-  foilRoughCtx.fillRect(0, 0, 512, 640);
-  foilRoughCtx.fillStyle = '#5c5c5c'; // Matte-crimped heat seal bands
-  foilRoughCtx.fillRect(0, 0, 512, 44);
-  foilRoughCtx.fillRect(0, 602, 512, 38);
-  foilRoughCtx.fillRect(0, 0, 32, 640);
-  foilRoughCtx.fillRect(480, 0, 32, 640);
+  const [foilRoughCanvas, foilRoughCtx] = makeCanvas(256, 320);
+  foilRoughCtx.fillStyle = '#565656';
+  foilRoughCtx.fillRect(0, 0, 256, 320);
+  foilRoughCtx.fillStyle = '#686868';
+  foilRoughCtx.fillRect(0, 0, 256, 22);
+  foilRoughCtx.fillRect(0, 300, 256, 20);
+  foilRoughCtx.fillRect(0, 0, 16, 320);
+  foilRoughCtx.fillRect(240, 0, 16, 320);
   const foilRoughnessMap = new THREE.CanvasTexture(foilRoughCanvas);
 
-  // 4) Load Real Packaging Image (./product-image.png) and Perform Scanline Perspective Rectification
+  // 4) Load Optimized WebP Packaging Image (./product-image.webp, PNG fallback) & Extract Label
+  let triedPngFallback = false;
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
@@ -269,9 +270,14 @@ export function createPouchTextures(
     }
   };
   img.onerror = () => {
+    if (!triedPngFallback) {
+      triedPngFallback = true;
+      img.src = './product-image.png';
+      return;
+    }
     onArtworkReady?.();
   };
-  img.src = './product-image.png';
+  img.src = './product-image.webp';
 
   return {
     frontLabelMap,
@@ -293,34 +299,34 @@ export function createPouchTextures(
  * Generates warm Indian teak / dark walnut wood textures for countertop & dining table.
  */
 export function createWoodCounterMaps(): SurfaceTextureSet {
-  const size = 512;
+  const size = 256;
   const [canvas, ctx] = makeCanvas(size, size);
   const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
 
-  ctx.fillStyle = '#5c3c24';
+  ctx.fillStyle = '#4c301c';
   ctx.fillRect(0, 0, size, size);
   bumpCtx.fillStyle = '#808080';
   bumpCtx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 180; i++) {
-    const y = (i / 180) * size;
-    const tone = i % 3 === 0 ? 'rgba(42, 24, 12, 0.28)' : 'rgba(130, 90, 56, 0.16)';
+  for (let i = 0; i < 96; i++) {
+    const y = (i / 96) * size;
+    const tone = i % 3 === 0 ? 'rgba(34, 18, 9, 0.3)' : 'rgba(116, 78, 46, 0.16)';
     ctx.strokeStyle = tone;
-    ctx.lineWidth = 1.5 + (i % 4);
+    ctx.lineWidth = 1.2 + (i % 3);
     ctx.beginPath();
     ctx.moveTo(0, y);
     for (let x = 0; x <= size; x += 32) {
-      const wave = Math.sin(x * 0.018 + i * 0.35) * 4.5;
+      const wave = Math.sin(x * 0.036 + i * 0.35) * 2.5;
       ctx.lineTo(x, y + wave);
     }
     ctx.stroke();
 
-    bumpCtx.strokeStyle = i % 2 === 0 ? 'rgba(200,200,200,0.14)' : 'rgba(60,60,60,0.14)';
-    bumpCtx.lineWidth = 1.5;
+    bumpCtx.strokeStyle = i % 2 === 0 ? 'rgba(195,195,195,0.14)' : 'rgba(65,65,65,0.14)';
+    bumpCtx.lineWidth = 1.2;
     bumpCtx.beginPath();
     bumpCtx.moveTo(0, y);
     for (let x = 0; x <= size; x += 32) {
-      const wave = Math.sin(x * 0.018 + i * 0.35) * 4.5;
+      const wave = Math.sin(x * 0.036 + i * 0.35) * 2.5;
       bumpCtx.lineTo(x, y + wave);
     }
     bumpCtx.stroke();
@@ -349,11 +355,11 @@ export function createWoodCounterMaps(): SurfaceTextureSet {
  * Artisanal ceramic kitchen wall tiles in warm cream ivory & gold grout accent.
  */
 export function createKitchenTileMaps(): SurfaceTextureSet {
-  const size = 512;
+  const size = 256;
   const [canvas, ctx] = makeCanvas(size, size);
   const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
 
-  ctx.fillStyle = '#ddd0ba';
+  ctx.fillStyle = '#cfc2ac';
   ctx.fillRect(0, 0, size, size);
   bumpCtx.fillStyle = '#404040';
   bumpCtx.fillRect(0, 0, size, size);
@@ -362,7 +368,7 @@ export function createKitchenTileMaps(): SurfaceTextureSet {
   const rows = 4;
   const tileW = size / cols;
   const tileH = size / rows;
-  const gap = 8;
+  const gap = 4;
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -371,13 +377,13 @@ export function createKitchenTileMaps(): SurfaceTextureSet {
       for (const shift of [0, size]) {
         const tx = x + shift;
         if (tx + tileW < 0 || tx > size) continue;
-        const warmth = (r * cols + c) % 3 === 0 ? '#f6efe0' : (r + c) % 2 === 0 ? '#efe3cb' : '#f3e9d6';
+        const warmth = (r * cols + c) % 3 === 0 ? '#ebe2d0' : (r + c) % 2 === 0 ? '#e3d5bd' : '#e8dec9';
         ctx.fillStyle = warmth;
         ctx.fillRect(tx + gap / 2, r * tileH + gap / 2, tileW - gap, tileH - gap);
 
         ctx.strokeStyle = 'rgba(184, 139, 67, 0.16)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(tx + gap / 2 + 2, r * tileH + gap / 2 + 2, tileW - gap - 4, tileH - gap - 4);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(tx + gap / 2 + 1, r * tileH + gap / 2 + 1, tileW - gap - 2, tileH - gap - 2);
 
         bumpCtx.fillStyle = '#d4d4d4';
         bumpCtx.fillRect(tx + gap / 2, r * tileH + gap / 2, tileW - gap, tileH - gap);
@@ -564,4 +570,50 @@ export function createWovenRunnerMaps(): SurfaceTextureSet {
       bumpMap.dispose();
     },
   };
+}
+
+/**
+ * Pure Three.js PMREM studio reflection environment calibrated so brushed metallized
+ * foil gleams naturally without blinding highlights or dependency overhead.
+ */
+export function createBalancedStudioEnv(gl: THREE.WebGLRenderer): THREE.Texture {
+  const pmrem = new THREE.PMREMGenerator(gl);
+  pmrem.compileEquirectangularShader();
+
+  const virtScene = new THREE.Scene();
+  virtScene.background = new THREE.Color('#6f757d');
+
+  const disposables: Array<{ dispose: () => void }> = [];
+  const addPanel = (
+    color: string,
+    intensity: number,
+    scale: [number, number],
+    pos: [number, number, number],
+    lookAt: [number, number, number]
+  ) => {
+    const geom = new THREE.PlaneGeometry(scale[0], scale[1]);
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color).multiplyScalar(intensity),
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.position.set(...pos);
+    mesh.lookAt(...lookAt);
+    virtScene.add(mesh);
+    disposables.push(geom, mat);
+  };
+
+  try {
+    addPanel('#fff8ea', 1.45, [7, 4.5], [4.2, 4.2, 4.6], [0, 0, 0]);
+    addPanel('#f0ebe2', 0.95, [5, 4.5], [-4.5, 2.2, 4.0], [0, 0, 0]);
+    addPanel('#dfc086', 1.1, [3.5, 5.5], [-4.8, 2.5, -2.5], [0, 0, 0]);
+    addPanel('#ede4d4', 0.85, [6, 6], [0, 5.5, 0.5], [0, 0, 0]);
+    addPanel('#c8b698', 0.45, [9, 6], [0, -3.5, 1.5], [0, 0, 0]);
+
+    const rt = pmrem.fromScene(virtScene, 0.04);
+    return rt.texture;
+  } finally {
+    disposables.forEach((d) => d.dispose());
+    pmrem.dispose();
+  }
 }

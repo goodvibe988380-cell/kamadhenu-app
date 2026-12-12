@@ -28,9 +28,12 @@ const CowStory: React.FC = () => {
           {/* Visual */}
           <div className="kj-story-visual kj-fade-in" style={{ order: 2 }}>
             <img
-              src="/landing/cow/indigenous-cow.jpg"
+              src="/landing/cow/indigenous-cow.webp"
               alt="Indigenous Indian cow in natural rural farm setting"
+              width={960}
+              height={536}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover rounded-lg shadow-xl"
             />
           </div>

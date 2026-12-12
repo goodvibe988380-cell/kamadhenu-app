@@ -7,28 +7,91 @@ interface LoadingScreenProps {
   progress?: number;
 }
 
+/**
+ * Non-blocking studio overlay poster: shows crisp lightweight hero packaging art and
+ * subtle loading indicator while WebGL shaders compile so FCP/LCP paint instantaneously.
+ */
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ visible, progress = 100 }) => {
   return (
     <div
       className={`kj3d-loader ${visible ? 'is-visible' : 'is-hidden'}`}
       aria-hidden={!visible}
       role="status"
-      aria-label="Loading interactive 3D Kamadhenu experience"
+      aria-label="Preparing interactive 3D Kamadhenu product stage"
     >
-      <div className="kj3d-loader__inner">
-        <div className="kj3d-loader__crest">
-          <Sparkles size={22} className="kj3d-loader__icon" />
-        </div>
-        <div className="kj3d-loader__brand">KAMADHENU JUNNU</div>
-        <div className="kj3d-loader__subtitle">From Packet to Plate · Preparing Interactive 3D Stage</div>
-        <div className="kj3d-loader__bar-track">
-          <div
-            className="kj3d-loader__bar-fill"
-            style={{ width: `${Math.max(18, Math.min(100, progress))}%` }}
+      <div className="kj3d-loader__stage">
+        <div className="kj3d-loader__ring" aria-hidden="true" />
+        <img
+          src="./product-image.webp"
+          alt="Kamadhenu Milk Junnu Powder"
+          width={680}
+          height={823}
+          fetchPriority="high"
+          decoding="sync"
+          className="kj3d-loader__poster-img"
+        />
+      </div>
+
+      <div className="kj3d-loader__pill">
+        <Sparkles size={13} className="kj3d-loader__icon" />
+        <span>Preparing interactive 3D view…</span>
+        <span className="kj3d-loader__pill-bar">
+          <span
+            className="kj3d-loader__pill-fill"
+            style={{ width: `${Math.max(24, Math.min(100, progress))}%` }}
           />
-        </div>
+        </span>
       </div>
     </div>
+  );
+};
+
+interface HeroSuspensePosterProps {
+  onDiscoverClick: () => void;
+}
+
+/**
+ * Lightweight instant-paint hero placeholder sized cleanly to match the 760vh 3D stage
+ * so below-the-fold images stay deferred and CLS stays 0 while chunks load.
+ */
+export const HeroSuspensePoster: React.FC<HeroSuspensePosterProps> = ({ onDiscoverClick }) => {
+  return (
+    <section
+      id="home"
+      className="kj3d-experience kj3d-suspense-shell"
+      aria-label="Kamadhenu Junnu From Packet to Plate"
+    >
+      <div className="kj3d-sticky-viewport">
+        <LoadingScreen visible progress={60} />
+        <div className="kj3d-story-hud">
+          <div className="kj3d-story-card">
+            <div className="kj3d-eyebrow">
+              <Sparkles size={13} />
+              <span>KAMADHENU JUNNU · FROM PACKET TO PLATE</span>
+            </div>
+            <h1 className="kj3d-headline">
+              A TASTE OF TRADITION.
+              <br />
+              A MOMENT OF HAPPINESS.
+            </h1>
+            <p className="kj3d-description">
+              Authentic South Indian colostrum milk Junnu powder — rooted in Indian dairy heritage
+              and cherished across Karnataka homes.
+            </p>
+            <div className="kj3d-hero-actions">
+              <button type="button" className="kj3d-btn-gold" onClick={onDiscoverClick}>
+                <span>Explore Our Story</span>
+                <ArrowRight size={15} />
+              </button>
+              <div className="kj3d-region-tag">
+                <MapPin size={13} />
+                <span>Primary Sale &amp; Service: Karnataka</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 
@@ -94,16 +157,22 @@ export const WebGLFallbackExperience: React.FC<WebGLFallbackProps> = ({
         <div className="kj3d-fallback__visuals">
           <div className="kj3d-fallback__card kj3d-fallback__card--packet">
             <img
-              src="./product-image.png"
+              src="./product-image.webp"
               alt="Kamadhenu Milk Junnu Powder Pack"
+              width={680}
+              height={823}
               loading="eager"
+              decoding="async"
             />
           </div>
           <div className="kj3d-fallback__card kj3d-fallback__card--dish">
             <img
-              src="./landing/food/traditional-junnu.jpg"
+              src="./landing/food/traditional-junnu.webp"
               alt="Traditional Junnu Dessert"
+              width={900}
+              height={672}
               loading="eager"
+              decoding="async"
             />
           </div>
         </div>

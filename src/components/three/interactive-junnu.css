@@ -5,7 +5,7 @@
 .kj3d-experience {
   position: relative;
   height: 760vh;
-  background-color: #f4ece0;
+  background-color: #e6dbc6;
   color: #234631;
   isolation: isolate;
 }
@@ -17,7 +17,7 @@
   height: 100svh;
   min-height: 620px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 58% 45%, #f8f2e7 0%, #f4ece0 62%, #ece1cf 100%);
+  background: radial-gradient(ellipse at 58% 45%, #efe5d2 0%, #e6dbc6 64%, #dacbb0 100%);
 }
 
 .kj3d-canvas-wrap {
@@ -41,11 +41,11 @@
   background:
     linear-gradient(
       95deg,
-      rgba(244, 236, 224, 0.9) 0%,
-      rgba(244, 236, 224, 0.54) 24%,
+      rgba(232, 221, 200, 0.92) 0%,
+      rgba(232, 221, 200, 0.56) 24%,
       transparent 42%
     );
-  transition: background 0.6s ease;
+  transition: background 0.5s ease;
 }
 
 .kj3d-scrim.is-warm-dark {
@@ -211,7 +211,7 @@
   align-items: center;
   gap: 8px;
   padding: 14px 24px;
-  background: rgba(251, 247, 240, 0.82);
+  background: rgba(251, 247, 240, 0.95);
   color: #234631;
   border: 1.5px solid #234631;
   border-radius: 4px;
@@ -220,7 +220,6 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
-  backdrop-filter: blur(6px);
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -245,11 +244,10 @@
     align-items: stretch;
     gap: 10px;
     padding: 10px 12px;
-    background: rgba(251, 247, 240, 0.72);
-    border: 1px solid rgba(184, 139, 67, 0.3);
+    background: rgba(251, 247, 240, 0.93);
+    border: 1px solid rgba(184, 139, 67, 0.35);
     border-radius: 14px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 28px rgba(35, 70, 49, 0.08);
+    box-shadow: 0 8px 24px rgba(35, 70, 49, 0.08);
   }
 }
 
@@ -392,7 +390,7 @@
 
 .kj3d-skip-btn {
   padding: 7px 14px;
-  background: rgba(251, 247, 240, 0.85);
+  background: rgba(251, 247, 240, 0.94);
   color: #234631;
   border: 1px solid rgba(184, 139, 67, 0.48);
   border-radius: 999px;
@@ -400,7 +398,6 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
@@ -410,72 +407,87 @@
   transform: translateY(-1px);
 }
 
-/* ─── Loading Screen Overlay ─────────────────────────────── */
+/* ─── Non-Blocking Hero Poster & Progressive 3D Status Pill ─ */
 .kj3d-loader {
   position: absolute;
   inset: 0;
-  z-index: 20;
-  background: radial-gradient(circle at 50% 45%, #2a533a 0%, #1b3827 100%);
-  color: #f5ebd7;
+  z-index: 2;
+  pointer-events: none;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
-  transition: opacity 0.6s ease, visibility 0.6s ease;
+  justify-content: flex-end;
+  padding: 96px clamp(40px, 12vw, 220px) 72px;
+  transition: opacity 0.38s ease, visibility 0.38s ease;
 }
 
 .kj3d-loader.is-hidden {
   opacity: 0;
   visibility: hidden;
-  pointer-events: none;
 }
 
-.kj3d-loader__inner {
-  text-align: center;
-  max-width: 360px;
-  width: 100%;
-}
-
-.kj3d-loader__crest {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(184, 139, 67, 0.6);
-  background: rgba(184, 139, 67, 0.14);
-  color: #d4a95a;
+.kj3d-loader__stage {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 18px;
+  width: clamp(220px, 26vw, 330px);
 }
 
-.kj3d-loader__brand {
-  font-family: Georgia, serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #fbf7f0;
-  margin-bottom: 8px;
+.kj3d-loader__ring {
+  position: absolute;
+  bottom: -14px;
+  width: 128%;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(184, 139, 67, 0.72);
+  background: radial-gradient(ellipse at center, rgba(42, 30, 18, 0.16) 0%, transparent 70%);
 }
 
-.kj3d-loader__subtitle {
-  font-size: 0.8rem;
-  color: rgba(245, 235, 215, 0.72);
-  margin-bottom: 22px;
-}
-
-.kj3d-loader__bar-track {
+.kj3d-loader__poster-img {
+  position: relative;
+  z-index: 1;
   width: 100%;
+  height: auto;
+  border-radius: 14px;
+  filter: drop-shadow(0 18px 28px rgba(35, 30, 20, 0.2));
+}
+
+.kj3d-loader__pill {
+  position: absolute;
+  right: clamp(20px, 5vw, 48px);
+  bottom: 72px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #234631;
+  border: 1px solid #b88b43;
+  color: #f5ebd7;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(35, 70, 49, 0.22);
+}
+
+.kj3d-loader__icon {
+  color: #d4a95a;
+}
+
+.kj3d-loader__pill-bar {
+  width: 38px;
   height: 3px;
-  background: rgba(245, 235, 215, 0.16);
+  background: rgba(245, 235, 215, 0.22);
   border-radius: 3px;
   overflow: hidden;
 }
 
-.kj3d-loader__bar-fill {
+.kj3d-loader__pill-fill {
+  display: block;
   height: 100%;
   background: linear-gradient(90deg, #b88b43, #e7c682);
-  transition: width 0.35s ease;
+  transition: width 0.25s ease;
 }
 
 /* ─── Graceful Fallback Experience ───────────────────────── */
@@ -609,10 +621,27 @@
     background:
       linear-gradient(
         180deg,
-        rgba(244, 236, 224, 0.96) 0%,
-        rgba(244, 236, 224, 0.78) 28%,
+        rgba(232, 221, 200, 0.96) 0%,
+        rgba(232, 221, 200, 0.78) 28%,
         transparent 48%
       );
+  }
+
+  .kj3d-loader {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 24px 115px;
+  }
+
+  .kj3d-loader__stage {
+    width: 195px;
+  }
+
+  .kj3d-loader__pill {
+    right: 18px;
+    bottom: 68px;
+    font-size: 0.66rem;
+    padding: 6px 11px;
   }
 
   .kj3d-scrim.is-warm-dark {

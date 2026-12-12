@@ -108,7 +108,7 @@ const Login: React.FC<LoginProps> = ({ onBackToHome }) => {
           {/* Background image with cinematic film overlay */}
           <div
             className="absolute inset-0 pointer-events-none opacity-30 bg-cover bg-center mix-blend-overlay"
-            style={{ backgroundImage: "url('/landing/cow/indigenous-cow.jpg')" }}
+            style={{ backgroundImage: "url('/landing/cow/indigenous-cow.webp')" }}
           />
           <div
             className="absolute inset-0 pointer-events-none"

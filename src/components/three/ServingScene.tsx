@@ -16,6 +16,7 @@ interface ServingSceneProps {
   runnerTextures: SurfaceTextureSet;
   woodTextures: SurfaceTextureSet;
   quality: QualityTier;
+  demoTimeRef?: React.MutableRefObject<number>;
 }
 
 export const ServingScene: React.FC<ServingSceneProps> = ({
@@ -24,16 +25,16 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
   runnerTextures,
   woodTextures,
   quality,
+  demoTimeRef,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
   const cuttingBoardGroupRef = useRef<THREE.Group>(null);
   const heroPlatterGroupRef = useRef<THREE.Group>(null);
 
   const isMobile = quality === 'mobile';
-  const segs = isMobile ? 32 : 56;
+  const segs = isMobile ? 24 : 38;
 
   const geometries = useMemo(() => {
-    // Ivory ceramic plate profile via LatheGeometry
     const platePts = [
       new THREE.Vector2(0.0, 0.0),
       new THREE.Vector2(0.45, 0.0),
@@ -54,7 +55,6 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
 
     const wovenMatGeom = new THREE.BoxGeometry(1.78, 0.014, 1.32);
 
-    // Traditional brass dessert spoon geometry
     const spoonBowlGeom = new THREE.SphereGeometry(0.075, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
     spoonBowlGeom.scale(0.82, 0.45, 1.25);
     const spoonStemGeom = new THREE.CylinderGeometry(0.011, 0.016, 0.46, 10);
@@ -72,11 +72,12 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
 
   const materials = useMemo(() => {
     const ceramicMat = new THREE.MeshPhysicalMaterial({
-      color: '#fbf6ec',
-      roughness: 0.16,
+      color: '#ebe2d1',
+      roughness: 0.28,
       metalness: 0.02,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.12,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.45,
     });
     const brassMat = new THREE.MeshStandardMaterial({
       color: '#cfa152',
@@ -111,32 +112,33 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
   useFrame(({ clock }) => {
     if (!rootRef.current) return;
     const p = progress.current;
+    const tSec = demoTimeRef ? demoTimeRef.current : clock.elapsedTime;
 
-    // Active during Scene 05 Serving (0.60..0.79) AND Scene 07 Finale pairing (0.87..1.00)
-    const isServing = p > 0.60 && p < 0.80;
-    const isFinale = p > 0.87;
+    // Active during Beat 6 Serving (0.64..0.81) AND Beat 8 Finale pairing (0.895..1.00)
+    const isServing = p > 0.64 && p < 0.81;
+    const isFinale = p > 0.895;
     rootRef.current.visible = isServing || isFinale;
     if (!rootRef.current.visible) return;
 
     if (isServing) {
-      const enterS5 = smoothstep(0.61, 0.67, p);
-      const exitS5 = smoothstep(0.75, 0.80, p);
+      const enterS5 = smoothstep(0.65, 0.70, p);
+      const exitS5 = smoothstep(0.77, 0.81, p);
       rootRef.current.position.set(0, THREE.MathUtils.lerp(-0.35, 0, enterS5) - exitS5 * 0.45, 0);
       rootRef.current.scale.setScalar(THREE.MathUtils.lerp(0.86, 1.0, enterS5) * (1 - exitS5 * 0.12));
 
       if (cuttingBoardGroupRef.current) {
         cuttingBoardGroupRef.current.visible = true;
-        cuttingBoardGroupRef.current.position.set(0.08, -0.79, -0.42);
-        cuttingBoardGroupRef.current.scale.setScalar(0.88);
+        cuttingBoardGroupRef.current.position.set(0.32, -0.79, -0.34);
+        cuttingBoardGroupRef.current.scale.setScalar(0.86);
       }
 
       if (heroPlatterGroupRef.current) {
-        heroPlatterGroupRef.current.position.set(1.16, -0.80, 0.24);
-        heroPlatterGroupRef.current.rotation.set(0, Math.sin(clock.elapsedTime * 0.3) * 0.03, 0);
-        heroPlatterGroupRef.current.scale.setScalar(1.0);
+        heroPlatterGroupRef.current.position.set(1.24, -0.80, 0.22);
+        heroPlatterGroupRef.current.rotation.set(0, Math.sin(tSec * 0.3) * 0.03, 0);
+        heroPlatterGroupRef.current.scale.setScalar(0.94);
       }
     } else if (isFinale) {
-      const enterFin = smoothstep(0.87, 0.94, p);
+      const enterFin = smoothstep(0.895, 0.955, p);
       rootRef.current.position.set(0, THREE.MathUtils.lerp(-0.4, 0, enterFin), 0);
       rootRef.current.scale.setScalar(1.0);
 
@@ -145,15 +147,15 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
       }
 
       if (heroPlatterGroupRef.current) {
-        const finalePlateX = isMobile ? 0.36 : 1.14;
-        const finalePlateY = isMobile ? -0.64 : -0.64;
+        const finalePlateX = isMobile ? 0.36 : 1.24;
+        const finalePlateY = isMobile ? -0.64 : -0.60;
         const finalePlateZ = isMobile ? 0.30 : 0.14;
         heroPlatterGroupRef.current.position.set(
           THREE.MathUtils.lerp(finalePlateX + 0.75, finalePlateX, enterFin),
           finalePlateY,
           finalePlateZ
         );
-        heroPlatterGroupRef.current.rotation.set(0, -0.22 + Math.sin(clock.elapsedTime * 0.35) * 0.04, 0);
+        heroPlatterGroupRef.current.rotation.set(0, -0.22 + Math.sin(tSec * 0.35) * 0.04, 0);
         heroPlatterGroupRef.current.scale.setScalar(isMobile ? 0.68 : 0.72);
       }
     }
@@ -161,8 +163,7 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
 
   return (
     <group ref={rootRef} name="serving-scene-assembly" visible={false}>
-      {/* Left/Rear Serving Block with Steamed Junnu & Moving Portion Slice */}
-      <group ref={cuttingBoardGroupRef} position={[-0.62, -0.79, -0.2]}>
+      <group ref={cuttingBoardGroupRef} position={[0.32, -0.79, -0.34]}>
         <mesh geometry={geometries.cuttingBoardGeom} material={materials.teakBoardMat} castShadow receiveShadow />
         <mesh position={[0, 0.025, 0]} geometry={geometries.cuttingBoardRimGeom} material={materials.brassMat} />
         <JunnuDessertModel
@@ -170,24 +171,23 @@ export const ServingScene: React.FC<ServingSceneProps> = ({
           mode="cutting-tray"
           progress={progress}
           quality={quality}
+          demoTimeRef={demoTimeRef}
         />
       </group>
 
-      {/* Hero Serving Platter + Woven Runner + Plated Junnu Pieces + Dessert Spoon */}
-      <group ref={heroPlatterGroupRef} position={[0.78, -0.80, 0.14]}>
+      <group ref={heroPlatterGroupRef} position={[1.24, -0.80, 0.22]}>
         <mesh position={[0, 0.0, 0]} geometry={geometries.wovenMatGeom} material={materials.runnerMat} receiveShadow />
         <mesh position={[0, 0.015, 0]} geometry={geometries.plateGeom} material={materials.ceramicMat} castShadow receiveShadow />
         <mesh position={[0, 0.11, 0]} geometry={geometries.goldRimGeom} material={materials.brassMat} />
 
-        {/* Finished plated Junnu pieces */}
         <JunnuDessertModel
           dessertTextures={dessertTextures}
           mode="platter-stack"
           progress={progress}
           quality={quality}
+          demoTimeRef={demoTimeRef}
         />
 
-        {/* Heirloom brass dessert spoon resting alongside platter */}
         <group position={[0.74, 0.032, 0.16]} rotation={[0, -0.25, 0]}>
           <mesh
             position={[0, 0.01, -0.24]}

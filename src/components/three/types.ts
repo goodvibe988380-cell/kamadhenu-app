@@ -11,6 +11,8 @@ export interface SceneStage {
   description: string;
   start: number;
   end: number;
+  startSec: number;
+  endSec: number;
   textAlign: 'left' | 'right' | 'center';
 }
 
