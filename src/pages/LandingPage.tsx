@@ -11,8 +11,9 @@ import ServiceRegion from '@/components/landing/ServiceRegion';
 import CallToAction from '@/components/landing/CallToAction';
 import ProprietorContact from '@/components/landing/ProprietorContact';
 import Footer from '@/components/landing/Footer';
-import { WebGLFallbackExperience } from '@/components/three/LoadingScreen';
+import { HeroSuspensePoster } from '@/components/three/LoadingScreen';
 import '@/styles/landing.css';
+import '@/components/three/interactive-junnu.css';
 
 const Interactive3DExperience = lazy(
   () => import('@/components/three/Interactive3DExperience')
@@ -55,15 +56,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
         onDashboardClick={onDashboardClick}
         isAuthenticated={isAuthenticated}
       />
-      <Suspense
-        fallback={
-          <WebGLFallbackExperience
-            onOrderClick={isAuthenticated && onDashboardClick ? onDashboardClick : onLoginClick}
-            onDiscoverClick={handleExploreStory}
-            isAuthenticated={isAuthenticated}
-          />
-        }
-      >
+      <Suspense fallback={<HeroSuspensePoster onDiscoverClick={handleExploreStory} />}>
         <Interactive3DExperience
           onOrderClick={isAuthenticated && onDashboardClick ? onDashboardClick : onLoginClick}
           onDiscoverClick={handleExploreStory}

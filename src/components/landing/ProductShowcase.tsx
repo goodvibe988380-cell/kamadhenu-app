@@ -27,8 +27,9 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({ onLoginClick, isAuthe
               src={product.imageUrl}
               alt={product.name}
               loading="lazy"
-              width={400}
-              height={400}
+              decoding="async"
+              width={340}
+              height={411}
             />
           </div>
 

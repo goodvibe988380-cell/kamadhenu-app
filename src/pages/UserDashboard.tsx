@@ -189,8 +189,11 @@ const UserDashboard: React.FC = () => {
                   {/* Product Image */}
                   <div className="w-full md:w-48 h-48 bg-white rounded-xl shadow-md flex items-center justify-center overflow-hidden">
                     <img 
-                      src="/product-image.png" 
+                      src="/product-image.webp" 
                       alt="Kamadhenu Milk Junnu Powder"
+                      width={192}
+                      height={192}
+                      decoding="async"
                       className="w-full h-full object-contain p-2"
                     />
                   </div>

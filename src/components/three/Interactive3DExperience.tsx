@@ -1,34 +1,22 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Sparkles, MapPin } from 'lucide-react';
-import {
-  createHammeredCopperMaps,
-  createJunnuDessertMaps,
-  createKitchenTileMaps,
-  createPouchTextures,
-  createWoodCounterMaps,
-  createWovenRunnerMaps,
-} from './textures';
+import { createBalancedStudioEnv, createPouchTextures } from './textures';
 import { FINALE_CTAS, SCENE_STAGES } from './SceneContent';
 import { ScrollAnimationController } from './ScrollAnimationController';
 import { JunnuProductModel } from './JunnuProductModel';
-import { KitchenEnvironment } from './KitchenEnvironment';
-import { CookingPan } from './CookingPan';
-import { PowderParticleSystem } from './PowderParticleSystem';
-import { MilkPourEffect } from './MilkPourEffect';
-import { CookingSteamEffect } from './CookingSteamEffect';
-import { ServingScene } from './ServingScene';
-import { FamilyExperience } from './FamilyExperience';
 import { LoadingScreen, WebGLFallbackExperience } from './LoadingScreen';
 import { ScrollProgressIndicator } from './ScrollProgressIndicator';
 import type { Interactive3DExperienceProps, QualityTier } from './types';
 import './interactive-junnu.css';
 
 gsap.registerPlugin(ScrollTrigger);
-gsap.ticker.lagSmoothing(0);
+
+const DeferredKitchenStage = lazy(() => import('./DeferredKitchenStage'));
+const DeferredFinaleStage = lazy(() => import('./DeferredFinaleStage'));
 
 function checkWebGLSupport(): boolean {
   if (typeof window === 'undefined') return false;
@@ -52,77 +40,97 @@ function getDeviceQuality(): QualityTier {
 
 interface WorldProps {
   currentProgressRef: React.MutableRefObject<number>;
+  targetProgressRef: React.MutableRefObject<number>;
+  inViewRef: React.MutableRefObject<boolean>;
+  onRegisterInvalidate: (fn: (() => void) | null) => void;
   onStepProgress: (delta: number) => number;
   quality: QualityTier;
+  stageTier: number;
   onSceneReady: () => void;
 }
 
 const KamadhenuWorld: React.FC<WorldProps> = ({
   currentProgressRef,
+  targetProgressRef,
+  inViewRef,
+  onRegisterInvalidate,
   onStepProgress,
   quality,
+  stageTier,
   onSceneReady,
 }) => {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
   const maxAniso = useMemo(() => Math.min(8, gl.capabilities.getMaxAnisotropy() || 4), [gl]);
+  const idleTimerRef = useRef<number | null>(null);
+  const firstFrameFiredRef = useRef(false);
 
-  const textures = useMemo(() => {
-    const pouch = createPouchTextures(maxAniso, onSceneReady);
-    const wood = createWoodCounterMaps();
-    const tiles = createKitchenTileMaps();
-    const copper = createHammeredCopperMaps();
-    const dessert = createJunnuDessertMaps();
-    const runner = createWovenRunnerMaps();
-    return { pouch, wood, tiles, copper, dessert, runner };
-  }, [maxAniso, onSceneReady]);
+  useEffect(() => {
+    onRegisterInvalidate(invalidate);
+    return () => {
+      onRegisterInvalidate(null);
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+      }
+    };
+  }, [invalidate, onRegisterInvalidate]);
+
+  const pouchTextures = useMemo(
+    () =>
+      createPouchTextures(maxAniso, () => {
+        invalidate();
+        onSceneReady();
+      }),
+    [maxAniso, invalidate, onSceneReady]
+  );
 
   useEffect(() => {
     return () => {
-      textures.pouch.dispose();
-      textures.wood.dispose();
-      textures.tiles.dispose();
-      textures.copper.dispose();
-      textures.dessert.dispose();
-      textures.runner.dispose();
+      pouchTextures.dispose();
     };
-  }, [textures]);
+  }, [pouchTextures]);
+
+  // Demand-based animation wakeup: renders smoothly while scrolling or when dynamic particle/fluid scenes are active
+  useFrame(() => {
+    if (!firstFrameFiredRef.current) {
+      firstFrameFiredRef.current = true;
+      onSceneReady();
+    }
+
+    if (!inViewRef.current) return;
+
+    const p = currentProgressRef.current;
+    const diff = Math.abs(targetProgressRef.current - p);
+    const isDynamicScene = (p > 0.205 && p < 0.68) || (p > 0.785 && p < 0.91);
+
+    if (diff > 0.00025) {
+      invalidate();
+    } else if (isDynamicScene && idleTimerRef.current === null) {
+      const intervalMs = quality === 'mobile' ? 50 : 32;
+      idleTimerRef.current = window.setTimeout(() => {
+        idleTimerRef.current = null;
+        if (inViewRef.current) {
+          invalidate();
+        }
+      }, intervalMs);
+    }
+  });
 
   return (
     <>
       <ScrollAnimationController onStepProgress={onStepProgress} quality={quality} />
-      <JunnuProductModel
-        progress={currentProgressRef}
-        textures={textures.pouch}
-        quality={quality}
-      />
-      <KitchenEnvironment
-        progress={currentProgressRef}
-        woodTextures={textures.wood}
-        tileTextures={textures.tiles}
-        quality={quality}
-      />
-      <CookingPan
-        progress={currentProgressRef}
-        copperTextures={textures.copper}
-        quality={quality}
-      />
-      <PowderParticleSystem progress={currentProgressRef} quality={quality} />
-      <MilkPourEffect progress={currentProgressRef} quality={quality} />
-      <CookingSteamEffect progress={currentProgressRef} quality={quality} />
-      <ServingScene
-        progress={currentProgressRef}
-        dessertTextures={textures.dessert}
-        runnerTextures={textures.runner}
-        woodTextures={textures.wood}
-        quality={quality}
-      />
-      <FamilyExperience
-        progress={currentProgressRef}
-        woodTextures={textures.wood}
-        runnerTextures={textures.runner}
-        dessertTextures={textures.dessert}
-        quality={quality}
-      />
+      <JunnuProductModel progress={currentProgressRef} textures={pouchTextures} quality={quality} />
+
+      {stageTier >= 1 && (
+        <Suspense fallback={null}>
+          <DeferredKitchenStage progress={currentProgressRef} quality={quality} />
+        </Suspense>
+      )}
+
+      {stageTier >= 2 && (
+        <Suspense fallback={null}>
+          <DeferredFinaleStage progress={currentProgressRef} quality={quality} />
+        </Suspense>
+      )}
     </>
   );
 };
@@ -135,15 +143,25 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
   const containerRef = useRef<HTMLElement>(null);
   const targetProgressRef = useRef<number>(0);
   const currentProgressRef = useRef<number>(0);
+  const invalidateRef = useRef<(() => void) | null>(null);
+  const inViewRef = useRef<boolean>(true);
+  const railTrackFillRef = useRef<HTMLDivElement | null>(null);
+  const activeStageIdxRef = useRef<number>(0);
+  const envTexRef = useRef<THREE.Texture | null>(null);
+  const stageTierRef = useRef<number>(0);
+
+  const handleRegisterInvalidate = useCallback((fn: (() => void) | null) => {
+    invalidateRef.current = fn;
+  }, []);
 
   const handleStepProgress = useCallback((delta: number) => {
     const target = targetProgressRef.current;
     const cur = currentProgressRef.current;
     const diff = Math.abs(target - cur);
     const nextP =
-      diff > 0.28
-        ? THREE.MathUtils.damp(cur, target, 14, delta)
-        : THREE.MathUtils.damp(cur, target, 8.5, delta);
+      diff < 0.00025
+        ? target
+        : THREE.MathUtils.damp(cur, target, 28, Math.min(0.05, delta));
     currentProgressRef.current = nextP;
     return nextP;
   }, []);
@@ -157,38 +175,70 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
   const [quality, setQuality] = useState<QualityTier>(() => getDeviceQuality());
   const [sceneReady, setSceneReady] = useState<boolean>(false);
   const [activeStageIdx, setActiveStageIdx] = useState<number>(0);
-  const [progressBar, setProgressBar] = useState<number>(0);
+  const [stageTier, setStageTier] = useState<number>(0);
 
-  // Respect dynamic reduced-motion changes and resize breakpoints
+  const promoteStageTier = useCallback((tier: number) => {
+    if (stageTierRef.current < tier) {
+      stageTierRef.current = tier;
+      setStageTier(tier);
+    }
+  }, []);
+
+  // Dynamically promote deferred 3D scenes right after hero becomes interactive without delaying initial load
+  useEffect(() => {
+    if (!sceneReady || !webglSupported || reducedMotion) return;
+    const t1 = window.setTimeout(() => promoteStageTier(1), 160);
+    const t2 = window.setTimeout(() => promoteStageTier(2), 360);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [sceneReady, webglSupported, reducedMotion, promoteStageTier]);
+
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const handleMq = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener('change', handleMq);
 
+    let resizeTimer: number | null = null;
     const handleResize = () => {
-      setQuality(getDeviceQuality());
-      window.requestAnimationFrame(() => ScrollTrigger.refresh());
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        setQuality(getDeviceQuality());
+        ScrollTrigger.refresh();
+        invalidateRef.current?.();
+      }, 160);
     };
     window.addEventListener('resize', handleResize);
 
-    const observer =
-      containerRef.current && typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => ScrollTrigger.refresh())
+    // Pause WebGL invalidation whenever visitor scrolls down into lower editorial sections
+    const io =
+      containerRef.current && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = Boolean(entries[0]?.isIntersecting);
+              inViewRef.current = visible;
+              if (visible) invalidateRef.current?.();
+            },
+            { rootMargin: '120px 0px' }
+          )
         : null;
-    if (observer && containerRef.current) {
-      observer.observe(containerRef.current);
+    if (io && containerRef.current) {
+      io.observe(containerRef.current);
     }
 
     return () => {
       mq.removeEventListener('change', handleMq);
       window.removeEventListener('resize', handleResize);
-      observer?.disconnect();
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      io?.disconnect();
+      envTexRef.current?.dispose();
+      envTexRef.current = null;
     };
   }, []);
 
-  // Failsafe timer so loader never gets trapped if texture decode stalls
   useEffect(() => {
-    const timer = window.setTimeout(() => setSceneReady(true), 2200);
+    const timer = window.setTimeout(() => setSceneReady(true), 1400);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -196,7 +246,7 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
     setSceneReady(true);
   }, []);
 
-  // Orchestrate seamless ScrollTrigger timeline mapped 0..1 across container height
+  // ScrollTrigger mapped to .kj3d-experience with zero per-frame React state churn
   useEffect(() => {
     if (!webglSupported || reducedMotion || !containerRef.current) return;
 
@@ -211,14 +261,25 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
           const p = self.progress;
           targetProgressRef.current = p;
 
+          if (p > 0.03) promoteStageTier(1);
+          if (p > 0.40) promoteStageTier(2);
+
+          invalidateRef.current?.();
+
+          if (railTrackFillRef.current) {
+            railTrackFillRef.current.style.height = `${Math.round(p * 100)}%`;
+          }
+
           let nextIdx = 0;
           for (let i = 0; i < SCENE_STAGES.length; i++) {
             if (p >= SCENE_STAGES[i].start - 0.015) {
               nextIdx = i;
             }
           }
-          setActiveStageIdx((prev) => (prev !== nextIdx ? nextIdx : prev));
-          setProgressBar((prev) => (Math.abs(prev - p) > 0.018 ? p : prev));
+          if (nextIdx !== activeStageIdxRef.current) {
+            activeStageIdxRef.current = nextIdx;
+            setActiveStageIdx(nextIdx);
+          }
         },
       });
     }, containerRef);
@@ -226,7 +287,7 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
     return () => {
       ctx.revert();
     };
-  }, [webglSupported, reducedMotion]);
+  }, [webglSupported, reducedMotion, promoteStageTier]);
 
   const handleSelectStage = useCallback((stageIndex: number) => {
     const el = containerRef.current;
@@ -254,7 +315,6 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
     onDiscoverClick();
   }, [onDiscoverClick]);
 
-  // Graceful fallback when WebGL is disabled or Reduced Motion is preferred
   if (!webglSupported || reducedMotion) {
     return (
       <WebGLFallbackExperience
@@ -278,31 +338,44 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
       aria-label="Kamadhenu Junnu From Packet to Plate Interactive 3D Experience"
     >
       <div className="kj3d-sticky-viewport">
-        <LoadingScreen visible={!sceneReady} progress={sceneReady ? 100 : 72} />
+        <LoadingScreen visible={!sceneReady} progress={sceneReady ? 100 : 75} />
 
-        {/* Real-time Three.js WebGL Stage */}
+        {/* Real-time Demand-Rendered Three.js WebGL Stage */}
         <div className="kj3d-canvas-wrap" aria-hidden="true">
           <Canvas
+            frameloop="demand"
             shadows
-            dpr={quality === 'mobile' ? [1, 1.75] : [1, 2]}
-            camera={{ position: [0.06, 0.24, 4.65], fov: 36, near: 0.1, far: 40 }}
+            dpr={quality === 'mobile' ? [1, 1.25] : [1, 1.45]}
+            camera={{
+              position: quality === 'mobile' ? [0, 0.62, 5.75] : [0.06, 0.24, 4.65],
+              fov: quality === 'mobile' ? 41 : 36,
+              near: 0.1,
+              far: 40,
+            }}
             gl={{
-              antialias: true,
+              antialias: quality !== 'mobile',
               alpha: false,
               powerPreference: 'high-performance',
               toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.02,
+              toneMappingExposure: 0.82,
             }}
-            onCreated={({ gl }) => {
+            onCreated={({ gl, scene }) => {
               gl.outputColorSpace = THREE.SRGBColorSpace;
+              const envTex = createBalancedStudioEnv(gl);
+              envTexRef.current = envTex;
+              scene.environment = envTex;
               setSceneReady(true);
             }}
           >
             <Suspense fallback={null}>
               <KamadhenuWorld
                 currentProgressRef={currentProgressRef}
+                targetProgressRef={targetProgressRef}
+                inViewRef={inViewRef}
+                onRegisterInvalidate={handleRegisterInvalidate}
                 onStepProgress={handleStepProgress}
                 quality={quality}
+                stageTier={stageTier}
                 onSceneReady={handleSceneReady}
               />
             </Suspense>
@@ -310,10 +383,10 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
         </div>
 
         {/* Editorial Gradient Readability Scrim */}
-        <div className={`kj3d-scrim ${activeStageIdx === 5 ? 'is-warm-dark' : ''}`} />
+        <div className={`kj3d-scrim ${activeStage.id === 'scene-07-family' ? 'is-warm-dark' : ''}`} />
 
         {/* Synchronized Story Copy Overlay */}
-        <div className={`kj3d-story-hud ${activeStageIdx === 5 ? 'is-light-text' : ''}`}>
+        <div className={`kj3d-story-hud ${activeStage.id === 'scene-07-family' ? 'is-light-text' : ''}`}>
           <div className="kj3d-story-card" key={activeStage.id}>
             <div className="kj3d-eyebrow">
               <Sparkles size={13} />
@@ -331,7 +404,6 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
 
             <p className="kj3d-description">{activeStage.description}</p>
 
-            {/* Scene 01 subtle regional & heritage note */}
             {isIntro && (
               <div className="kj3d-hero-actions">
                 <button
@@ -349,7 +421,6 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
               </div>
             )}
 
-            {/* Scene 07 Final Product Reveal CTAs */}
             {isFinale && (
               <div className="kj3d-finale-actions">
                 <button
@@ -376,7 +447,7 @@ const Interactive3DExperience: React.FC<Interactive3DExperienceProps> = ({
         <ScrollProgressIndicator
           stages={SCENE_STAGES}
           activeIndex={activeStageIdx}
-          progressRatio={progressBar}
+          trackFillRef={railTrackFillRef}
           onSelectStage={handleSelectStage}
           onSkipToContent={handleSkipToContent}
         />

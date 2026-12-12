@@ -12,9 +12,12 @@ const JunnuStory: React.FC = () => {
           {/* Visual */}
           <div className="kj-junnu-visual kj-fade-in">
             <img
-              src="/landing/food/traditional-junnu.jpg"
+              src="/landing/food/traditional-junnu.webp"
               alt="Traditional South Indian Junnu colostrum milk dessert"
+              width={900}
+              height={672}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover rounded-lg shadow-xl"
             />
           </div>

@@ -12,9 +12,12 @@ const StorySection: React.FC = () => {
           {/* Visual */}
           <div className="kj-story-visual kj-fade-in">
             <img
-              src="/landing/milk/milk-sourcing.jpg"
+              src="/landing/milk/milk-sourcing.webp"
               alt="Traditional Indian village dairy heritage and fresh milk collection"
+              width={960}
+              height={536}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover rounded-lg shadow-xl"
             />
           </div>

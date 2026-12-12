@@ -1,10 +1,40 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
-import Login from '@/pages/Login';
-import UserDashboard from '@/pages/UserDashboard';
-import AdminDashboard from '@/pages/AdminDashboard';
 import LandingPage from '@/pages/LandingPage';
 import { Toaster } from '@/components/ui/sonner';
+
+const Login = lazy(() => import('@/pages/Login'));
+const UserDashboard = lazy(() => import('@/pages/UserDashboard'));
+const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
+
+const RouteSuspenseFallback: React.FC = () => (
+  <div
+    style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#FBF7F0',
+      color: '#234631',
+      fontFamily: 'Georgia, serif',
+    }}
+  >
+    <div style={{ textAlign: 'center' }}>
+      <div
+        style={{
+          width: '40px',
+          height: '40px',
+          border: '3px solid rgba(184, 139, 67, 0.3)',
+          borderTopColor: '#234631',
+          borderRadius: '50%',
+          margin: '0 auto 14px',
+        }}
+        className="animate-spin"
+      />
+      <p style={{ fontSize: '0.9rem', letterSpacing: '0.08em' }}>Loading Kamadhenu Portal…</p>
+    </div>
+  </div>
+);
 
 /**
  * App view state:
@@ -88,7 +118,11 @@ const AppContent: React.FC = () => {
   if (currentView === 'dashboard') {
     if (!isAuthenticated) {
       // Not authenticated -> show login
-      return <Login onBackToHome={handleBackToLanding} />;
+      return (
+        <Suspense fallback={<RouteSuspenseFallback />}>
+          <Login onBackToHome={handleBackToLanding} />
+        </Suspense>
+      );
     }
 
     return (
@@ -125,7 +159,9 @@ const AppContent: React.FC = () => {
           </button>
         </div>
 
-        {user?.role === 'admin' ? <AdminDashboard /> : <UserDashboard />}
+        <Suspense fallback={<RouteSuspenseFallback />}>
+          {user?.role === 'admin' ? <AdminDashboard /> : <UserDashboard />}
+        </Suspense>
       </div>
     );
   }
@@ -134,10 +170,18 @@ const AppContent: React.FC = () => {
   if (currentView === 'login') {
     if (isAuthenticated) {
       // Already logged in -> go straight to dashboard
-      return user?.role === 'admin' ? <AdminDashboard /> : <UserDashboard />;
+      return (
+        <Suspense fallback={<RouteSuspenseFallback />}>
+          {user?.role === 'admin' ? <AdminDashboard /> : <UserDashboard />}
+        </Suspense>
+      );
     }
 
-    return <Login onBackToHome={handleBackToLanding} />;
+    return (
+      <Suspense fallback={<RouteSuspenseFallback />}>
+        <Login onBackToHome={handleBackToLanding} />
+      </Suspense>
+    );
   }
 
   // 3. Default: Landing page (for all visitors entering `/`)

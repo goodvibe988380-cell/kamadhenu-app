@@ -4,7 +4,7 @@ import type { SceneStage } from './types';
 interface ScrollProgressIndicatorProps {
   stages: SceneStage[];
   activeIndex: number;
-  progressRatio: number;
+  trackFillRef: React.RefObject<HTMLDivElement | null>;
   onSelectStage: (stageIndex: number) => void;
   onSkipToContent: () => void;
 }
@@ -12,7 +12,7 @@ interface ScrollProgressIndicatorProps {
 export const ScrollProgressIndicator: React.FC<ScrollProgressIndicatorProps> = ({
   stages,
   activeIndex,
-  progressRatio,
+  trackFillRef,
   onSelectStage,
   onSkipToContent,
 }) => {
@@ -25,8 +25,9 @@ export const ScrollProgressIndicator: React.FC<ScrollProgressIndicatorProps> = (
       >
         <div className="kj3d-rail__track">
           <div
+            ref={trackFillRef}
             className="kj3d-rail__track-fill"
-            style={{ height: `${Math.round(progressRatio * 100)}%` }}
+            style={{ height: '0%' }}
           />
         </div>
 

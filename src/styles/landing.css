@@ -180,19 +180,17 @@
 }
 
 .kj-navbar--transparent {
-  background-color: rgba(22, 48, 33, 0.88);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(184, 139, 67, 0.2);
+  background-color: rgba(22, 48, 33, 0.94);
+  border-bottom: 1px solid rgba(184, 139, 67, 0.25);
   padding-top: 14px;
   padding-bottom: 14px;
 }
 
 .kj-navbar--solid {
-  background-color: rgba(35, 70, 49, 0.97);
+  background-color: rgba(35, 70, 49, 0.98);
   box-shadow: 0 2px 20px rgba(0, 0, 0, 0.15);
   padding-top: 10px;
   padding-bottom: 10px;
-  backdrop-filter: blur(10px);
 }
 
 .kj-navbar__inner {
@@ -346,7 +344,7 @@
   inset: 0;
   background-image: 
     radial-gradient(ellipse 90% 70% at 50% 100%, rgba(26, 58, 40, 0.45) 0%, rgba(21, 45, 33, 0.85) 100%),
-    url('/landing/hero/hero-bg.jpg');
+    url('/landing/cow/indigenous-cow.webp');
   background-size: cover;
   background-position: center 30%;
   transform: scale(1.02);

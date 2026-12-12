@@ -120,7 +120,7 @@ export const product = {
     'Traditional South Indian Colostrum Milk Dessert. No Preservatives. High in Protein & Calcium.',
   /* NOTE: The description above is from the existing db.ts DEFAULT_PRODUCT.
      Do not expand or add claims without owner verification. */
-  imageUrl: '/product-image.png',
+  imageUrl: '/product-image.webp',
   features: [
     'Traditional South Indian Colostrum Milk Dessert',
     'No Preservatives',
