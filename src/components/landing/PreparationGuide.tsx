@@ -1,36 +1,114 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Pause, Play, RotateCcw, Sparkles } from 'lucide-react';
-import { preparation } from '@/data/landingContent';
-import { DEMO_VIDEO_DURATION_SEC, SCENE_STAGES } from '@/components/three/SceneContent';
+import {
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useScrollReveal } from './useScrollReveal';
 import './video-experience.css';
 
-const PREP_START_SEC = 5.2;
-const PREP_END_SEC = 20.6;
+const PREP_VIDEO_DURATION_SEC = 55.0;
+const DEFAULT_VOLUME = 0.85;
 
-interface PrepChapterTab {
-  id: string;
-  label: string;
+interface PreparationStep {
+  number: number;
   timeSec: number;
-  fullStory?: boolean;
+  title: string;
+  instruction: string;
 }
 
-const PREP_TABS: PrepChapterTab[] = [
-  { id: 'packet-open', label: '1. Packet Open', timeSec: 5.2 },
-  { id: 'pour-mix', label: '2. Pour & Mix', timeSec: 8.2 },
-  { id: 'steam-set', label: '3. Stir & Steam', timeSec: 13.0 },
-  { id: 'slice-serve', label: '4. Slice & Serve', timeSec: 17.2 },
-  { id: 'full-story', label: 'Full Video', timeSec: 0.0, fullStory: true },
+const PREPARATION_STEPS: readonly PreparationStep[] = [
+  {
+    number: 1,
+    timeSec: 0.0,
+    title: 'Gather Ingredients',
+    instruction:
+      'Kamadhenu Milk Junnu powder packet, fresh milk, natural jaggery & fresh cardamom.',
+  },
+  {
+    number: 2,
+    timeSec: 4.2,
+    title: 'Break Jaggery',
+    instruction: 'Break natural jaggery into small pieces.',
+  },
+  {
+    number: 3,
+    timeSec: 7.8,
+    title: 'Dissolve, Filter & Cool',
+    instruction:
+      'Dissolve jaggery in warm water, filter impurities, and allow to cool.',
+  },
+  {
+    number: 4,
+    timeSec: 15.0,
+    title: 'Pour Fresh Milk',
+    instruction: 'Pour fresh milk into a clean cooking vessel.',
+  },
+  {
+    number: 5,
+    timeSec: 18.8,
+    title: 'Add Kamadhenu Powder',
+    instruction:
+      'Gradually add Kamadhenu Junnu powder per actual product instructions and mix thoroughly without lumps.',
+  },
+  {
+    number: 6,
+    timeSec: 23.0,
+    title: 'Add Jaggery Syrup',
+    instruction: 'Add the filtered, cooled jaggery syrup and mix evenly.',
+  },
+  {
+    number: 7,
+    timeSec: 26.8,
+    title: 'Crush & Add Cardamom',
+    instruction: 'Crush fresh cardamom pods and add cardamom powder.',
+  },
+  {
+    number: 8,
+    timeSec: 30.6,
+    title: 'Mix Smooth & Uniform',
+    instruction:
+      'Mix everything until the preparation becomes smooth and uniform.',
+  },
+  {
+    number: 9,
+    timeSec: 34.4,
+    title: 'Pour Into Bowls',
+    instruction: 'Pour the mixture into suitable heat-safe bowls.',
+  },
+  {
+    number: 10,
+    timeSec: 38.2,
+    title: 'Steam Until Set',
+    instruction:
+      'Place bowls inside a steamer and steam per product instructions until properly set.',
+  },
+  {
+    number: 11,
+    timeSec: 42.4,
+    title: 'Remove, Cool & Reveal',
+    instruction:
+      'Remove carefully, allow to cool, and reveal the finished Junnu.',
+  },
+  {
+    number: 12,
+    timeSec: 46.2,
+    title: 'Soft Delicate Texture',
+    instruction: 'Enjoy the soft, velvety traditional Junnu texture.',
+  },
+  {
+    number: 13,
+    timeSec: 50.2,
+    title: 'Serve Kamadhenu Junnu',
+    instruction:
+      'Kamadhenu Milk Junnu Powder alongside the freshly prepared dessert.',
+  },
 ];
-
-// Maps each of the 5 preparation guide steps to the exact timestamp in the preparation video
-const STEP_TIME_MAP: Record<number, number> = {
-  1: 5.2,   // Gather Ingredients -> Packet Open
-  2: 8.4,   // Mix the Powder -> Powder & Milk going in
-  3: 11.4,  // Add Sweetener -> Fresh milk & blending in vessel
-  4: 13.5,  // Steam to Set -> Stirring & gentle aromatic steam
-  5: 17.5,  // Cool & Serve -> Slicing & plating Junnu
-};
 
 function formatSec(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -39,50 +117,93 @@ function formatSec(sec: number): string {
   return `${m}:${rem < 10 ? '0' : ''}${rem}`;
 }
 
+function getStepForTime(timeSec: number): PreparationStep {
+  for (let i = PREPARATION_STEPS.length - 1; i >= 0; i--) {
+    if (timeSec + 0.05 >= PREPARATION_STEPS[i].timeSec) {
+      return PREPARATION_STEPS[i];
+    }
+  }
+  return PREPARATION_STEPS[0];
+}
+
 const PreparationGuide: React.FC = () => {
-  const ref = useScrollReveal();
+  const revealRef = useScrollReveal();
   const sectionRef = useRef<HTMLElement | null>(null);
+  const theaterRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const scrubTrackRef = useRef<HTMLDivElement | null>(null);
   const scrubFillRef = useRef<HTMLDivElement | null>(null);
   const timeLabelRef = useRef<HTMLSpanElement | null>(null);
+  const stepsScrollRef = useRef<HTMLDivElement | null>(null);
+  const stepItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const userPausedRef = useRef(false);
+  const isMutedRef = useRef(true);
+  const volumeRef = useRef(DEFAULT_VOLUME);
+  const lastNonZeroVolRef = useRef(DEFAULT_VOLUME);
+  const activeStepNumRef = useRef(1);
+  const lastAriaSecRef = useRef(0);
+  const isDraggingScrubRef = useRef(false);
+  const lastPointerScrubMsRef = useRef(0);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [prepLoopMode, setPrepLoopMode] = useState(true);
-  const [activeStepNum, setActiveStepNum] = useState<number>(1);
-  const [stageLabel, setStageLabel] = useState<string>('03 · PACKET OPEN');
-  const [duration, setDuration] = useState<number>(DEMO_VIDEO_DURATION_SEC);
-  const userPausedRef = useRef(false);
-  const hasInitializedTimeRef = useRef(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolume] = useState(DEFAULT_VOLUME);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [duration, setDuration] = useState(PREP_VIDEO_DURATION_SEC);
+  const [activeStepNum, setActiveStepNum] = useState(1);
+  const [currentTimeAria, setCurrentTimeAria] = useState(0);
 
   const syncUiFromTime = useCallback((t: number, dur: number) => {
-    const safeDur = dur > 0 ? dur : DEMO_VIDEO_DURATION_SEC;
-    const pct = Math.max(0, Math.min(100, (t / safeDur) * 100));
+    const safeDur = dur > 0 ? dur : PREP_VIDEO_DURATION_SEC;
+    const clamped = Math.max(0, Math.min(safeDur, t));
+    const pct = (clamped / safeDur) * 100;
+
     if (scrubFillRef.current) {
       scrubFillRef.current.style.width = `${pct.toFixed(2)}%`;
     }
     if (timeLabelRef.current) {
-      timeLabelRef.current.textContent = `${formatSec(t)} / ${formatSec(safeDur)}`;
+      timeLabelRef.current.textContent = `${formatSec(clamped)} / ${formatSec(safeDur)}`;
     }
 
-    const p = t / safeDur;
-    let currentStage = SCENE_STAGES[0];
-    for (let i = 0; i < SCENE_STAGES.length; i++) {
-      if (p >= SCENE_STAGES[i].start - 0.004) {
-        currentStage = SCENE_STAGES[i];
-      }
+    const wholeSec = Math.floor(clamped);
+    if (wholeSec !== lastAriaSecRef.current) {
+      lastAriaSecRef.current = wholeSec;
+      setCurrentTimeAria(wholeSec);
     }
-    setStageLabel(currentStage.eyebrow);
 
-    let stepNum = 1;
-    if (t >= 17.0) stepNum = 5;
-    else if (t >= 13.0) stepNum = 4;
-    else if (t >= 10.6) stepNum = 3;
-    else if (t >= 8.2) stepNum = 2;
-    else stepNum = 1;
-    setActiveStepNum(stepNum);
+    const step = getStepForTime(clamped);
+    if (step.number !== activeStepNumRef.current) {
+      activeStepNumRef.current = step.number;
+      setActiveStepNum(step.number);
+    }
   }, []);
 
-  // Auto-start preparation demo video at "Packet Open" when visitor reaches #preparation
+  // Guarantee muted default on initial mount
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.volume = DEFAULT_VOLUME;
+  }, []);
+
+  // Track fullscreen changes so button label & layout stay synced
+  useEffect(() => {
+    const handleFsChange = () => {
+      const fsEl = document.fullscreenElement;
+      setIsFullscreen(
+        Boolean(
+          fsEl &&
+            (fsEl === theaterRef.current || fsEl === videoRef.current)
+        )
+      );
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  // Muted-only intersection autoplay when #preparation enters viewport
   useEffect(() => {
     const el = sectionRef.current;
     const video = videoRef.current;
@@ -97,13 +218,9 @@ const PreparationGuide: React.FC = () => {
       (entries) => {
         const visible = Boolean(entries[0]?.isIntersecting);
         if (visible && !userPausedRef.current) {
+          // Never autoplay with sound
+          if (!isMutedRef.current) return;
           video.muted = true;
-          if (!hasInitializedTimeRef.current) {
-            hasInitializedTimeRef.current = true;
-            if (video.currentTime < PREP_START_SEC) {
-              video.currentTime = PREP_START_SEC;
-            }
-          }
           video
             .play()
             .then(() => setIsPlaying(true))
@@ -119,30 +236,53 @@ const PreparationGuide: React.FC = () => {
     return () => io.disconnect();
   }, []);
 
-  // Smooth scrub progress + prep-segment looping when in Prep Demo mode
+  // Smooth scrub progress & step tracking via rAF while playing
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
     const tick = () => {
       const video = videoRef.current;
-      if (video) {
-        if (prepLoopMode && video.currentTime >= PREP_END_SEC) {
-          video.currentTime = PREP_START_SEC;
-        }
+      if (video && !isDraggingScrubRef.current) {
         syncUiFromTime(video.currentTime, video.duration || duration);
       }
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isPlaying, prepLoopMode, duration, syncUiFromTime]);
+  }, [isPlaying, duration, syncUiFromTime]);
+
+  // Keep active step visible inside desktop scroll container without scrolling page window
+  useEffect(() => {
+    const container = stepsScrollRef.current;
+    const item = stepItemRefs.current[activeStepNum - 1];
+    if (!container || !item) return;
+    if (container.scrollHeight <= container.clientHeight + 4) return;
+    if (activeStepNum === 1 && container.scrollTop === 0) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const isAbove = itemRect.top < containerRect.top + 8;
+    const isBelow = itemRect.bottom > containerRect.bottom - 8;
+
+    if (isAbove || isBelow) {
+      const offsetTop =
+        itemRect.top - containerRect.top + container.scrollTop;
+      const targetTop =
+        offsetTop - container.clientHeight / 2 + item.clientHeight / 2;
+      container.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: 'smooth',
+      });
+    }
+  }, [activeStepNum]);
 
   const handleTogglePlay = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
       userPausedRef.current = false;
-      video.muted = true;
+      video.muted = isMutedRef.current;
+      video.volume = volumeRef.current;
       video
         .play()
         .then(() => setIsPlaying(true))
@@ -155,83 +295,254 @@ const PreparationGuide: React.FC = () => {
   }, []);
 
   const jumpToTime = useCallback(
-    (timeSec: number, enableFullStory = false) => {
+    (timeSec: number, shouldPlay = true) => {
       const video = videoRef.current;
       if (!video) return;
-      userPausedRef.current = false;
-      hasInitializedTimeRef.current = true;
-      setPrepLoopMode(!enableFullStory);
-      const safeDur = video.duration || DEMO_VIDEO_DURATION_SEC;
+      const safeDur =
+        video.duration && Number.isFinite(video.duration)
+          ? video.duration
+          : duration;
       const target = Math.max(0, Math.min(safeDur, timeSec));
       video.currentTime = target;
       syncUiFromTime(target, safeDur);
-      video.muted = true;
-      video
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(() => {});
+
+      if (shouldPlay) {
+        userPausedRef.current = false;
+        video.muted = isMutedRef.current;
+        video.volume = volumeRef.current;
+        video
+          .play()
+          .then(() => setIsPlaying(true))
+          .catch(() => {});
+      }
     },
-    [syncUiFromTime]
+    [duration, syncUiFromTime]
   );
 
-  const handleScrub = useCallback(
+  const handleRestart = useCallback(() => {
+    jumpToTime(0, true);
+  }, [jumpToTime]);
+
+  const handleToggleMute = useCallback(() => {
+    const video = videoRef.current;
+    if (isMutedRef.current) {
+      const nextVol =
+        volumeRef.current > 0
+          ? volumeRef.current
+          : lastNonZeroVolRef.current || DEFAULT_VOLUME;
+      isMutedRef.current = false;
+      volumeRef.current = nextVol;
+      setIsMuted(false);
+      setVolume(nextVol);
+      if (video) {
+        video.volume = nextVol;
+        video.muted = false;
+      }
+    } else {
+      isMutedRef.current = true;
+      setIsMuted(true);
+      if (video) {
+        video.muted = true;
+      }
+    }
+  }, []);
+
+  const handleVolumeChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const nextVol = Math.max(0, Math.min(1, parseFloat(e.target.value)));
+      if (Number.isNaN(nextVol)) return;
+      if (nextVol > 0) {
+        lastNonZeroVolRef.current = nextVol;
+      }
+      const nextMuted = nextVol === 0;
+      volumeRef.current = nextVol;
+      isMutedRef.current = nextMuted;
+      setVolume(nextVol);
+      setIsMuted(nextMuted);
+
+      const video = videoRef.current;
+      if (video) {
+        video.volume = nextVol;
+        video.muted = nextMuted;
+      }
+    },
+    []
+  );
+
+  const seekFromClientX = useCallback(
+    (clientX: number, shouldPlay: boolean) => {
+      const track = scrubTrackRef.current;
+      const video = videoRef.current;
+      if (!track || !video) return;
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.max(
+        0,
+        Math.min(1, (clientX - rect.left) / Math.max(1, rect.width))
+      );
+      const safeDur =
+        video.duration && Number.isFinite(video.duration)
+          ? video.duration
+          : duration;
+      const target = ratio * safeDur;
+      jumpToTime(target, shouldPlay);
+    },
+    [duration, jumpToTime]
+  );
+
+  const handleScrubPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      isDraggingScrubRef.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      seekFromClientX(e.clientX, false);
+    },
+    [seekFromClientX]
+  );
+
+  const handleScrubPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDraggingScrubRef.current) return;
+      seekFromClientX(e.clientX, false);
+    },
+    [seekFromClientX]
+  );
+
+  const handleScrubPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDraggingScrubRef.current) return;
+      isDraggingScrubRef.current = false;
+      lastPointerScrubMsRef.current = Date.now();
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      seekFromClientX(e.clientX, true);
+    },
+    [seekFromClientX]
+  );
+
+  const handleScrubClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
+      if (Date.now() - lastPointerScrubMsRef.current < 120) {
+        return;
+      }
+      seekFromClientX(e.clientX, true);
+    },
+    [seekFromClientX]
+  );
+
+  const handleScrubKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
       const video = videoRef.current;
       if (!video) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-      const target = ratio * (video.duration || duration);
-      jumpToTime(target, target < PREP_START_SEC || target > PREP_END_SEC);
+      const safeDur =
+        video.duration && Number.isFinite(video.duration)
+          ? video.duration
+          : duration;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        jumpToTime(video.currentTime + 5, false);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        jumpToTime(video.currentTime - 5, false);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        jumpToTime(0, false);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        jumpToTime(safeDur, false);
+      }
     },
     [duration, jumpToTime]
   );
 
   const handleFullscreen = useCallback(() => {
+    const theater = theaterRef.current;
     const video = videoRef.current;
-    if (!video) return;
-    if (video.requestFullscreen) {
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (theater?.requestFullscreen) {
+      theater.requestFullscreen().catch(() => {
+        video?.requestFullscreen?.().catch(() => {});
+      });
+    } else if (video?.requestFullscreen) {
       video.requestFullscreen().catch(() => {});
+    } else {
+      const webkitVideo = video as
+        | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+        | null;
+      webkitVideo?.webkitEnterFullscreen?.();
     }
   }, []);
 
+  const activeStep =
+    PREPARATION_STEPS[activeStepNum - 1] ?? PREPARATION_STEPS[0];
+
   return (
-    <section id="preparation" ref={sectionRef} className="kj-section kj-section--ivory">
-      <div className="kj-section__inner" ref={ref}>
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <h2 className="kj-heading-section kj-fade-in" style={{ display: 'inline-block' }}>
-            {preparation.heading}
+    <section
+      id="preparation"
+      ref={sectionRef}
+      className="kj-section kj-section--ivory kj-prep-section"
+    >
+      <div className="kj-section__inner" ref={revealRef}>
+        <div className="kj-prep-header">
+          <h2
+            className="kj-heading-section kj-fade-in"
+            style={{ display: 'inline-block' }}
+          >
+            How to Prepare Kamadhenu Junnu
           </h2>
-          {preparation.note && (
-            <p
-              className="kj-text-body-center kj-fade-in kj-fade-in-delay-1"
-              style={{
-                marginTop: '24px',
-                fontSize: '0.9rem',
-                fontStyle: 'italic',
-                color: 'var(--kj-terracotta)',
-              }}
-            >
-              {preparation.note}
-            </p>
-          )}
+          <p className="kj-text-body-center kj-fade-in kj-fade-in-delay-1 kj-prep-subtitle">
+            Prepare delicious traditional Junnu at home with simple ingredients
+            and easy steps.
+          </p>
         </div>
 
         <div className="kj-prep-layout">
-          {/* Interactive Preparation Demo Video Theater */}
-          <div className="kj-prep-theater kj-fade-in">
+          {/* Sticky 16:9 Video Theater */}
+          <div ref={theaterRef} className="kj-prep-theater kj-fade-in">
             <div className="kj-prep-theater__screen">
               <video
                 ref={videoRef}
                 className="kj-prep-theater__video"
                 src="./videos/kamadhenu-junnu-demo.mp4"
                 poster="./videos/kamadhenu-junnu-poster.jpg"
-                muted
+                muted={isMuted}
                 loop
                 playsInline
                 preload="metadata"
                 onLoadedMetadata={(e) => {
                   const dur = e.currentTarget.duration;
-                  if (dur && Number.isFinite(dur)) setDuration(dur);
+                  if (dur && Number.isFinite(dur)) {
+                    setDuration(dur);
+                    syncUiFromTime(e.currentTarget.currentTime, dur);
+                  }
+                }}
+                onTimeUpdate={(e) => {
+                  if (!isDraggingScrubRef.current) {
+                    syncUiFromTime(
+                      e.currentTarget.currentTime,
+                      e.currentTarget.duration || duration
+                    );
+                  }
+                }}
+                onSeeked={(e) => {
+                  syncUiFromTime(
+                    e.currentTarget.currentTime,
+                    e.currentTarget.duration || duration
+                  );
+                }}
+                onVolumeChange={(e) => {
+                  const v = e.currentTarget;
+                  if (isMutedRef.current !== v.muted) {
+                    isMutedRef.current = v.muted;
+                    setIsMuted(v.muted);
+                  }
+                  if (Math.abs(volumeRef.current - v.volume) > 0.001) {
+                    volumeRef.current = v.volume;
+                    setVolume(v.volume);
+                  }
                 }}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
@@ -239,7 +550,10 @@ const PreparationGuide: React.FC = () => {
 
               <div className="kj-prep-theater__stage-pill">
                 <Sparkles size={12} />
-                <span>{stageLabel}</span>
+                <span>
+                  Step {String(activeStep.number).padStart(2, '0')} / 13 ·{' '}
+                  {activeStep.title}
+                </span>
               </div>
 
               {!isPlaying && (
@@ -250,120 +564,174 @@ const PreparationGuide: React.FC = () => {
                   aria-label="Play preparation demo video"
                 >
                   <Play size={18} fill="currentColor" />
-                  <span>Watch Preparation Demo</span>
+                  <span>
+                    {currentTimeAria > 0
+                      ? 'Resume Preparation Video'
+                      : 'Watch Preparation Video'}
+                  </span>
                 </button>
               )}
             </div>
 
             <div className="kj-prep-theater__footer">
               <div
-                className="kjv-controls-bar__scrub-wrap"
-                onClick={handleScrub}
+                className="kj-prep-scrub"
+                onClick={handleScrubClick}
+                onPointerDown={handleScrubPointerDown}
+                onPointerMove={handleScrubPointerMove}
+                onPointerUp={handleScrubPointerUp}
+                onPointerCancel={handleScrubPointerUp}
+                onKeyDown={handleScrubKeyDown}
                 role="slider"
-                aria-label="Seek preparation demo video"
+                aria-label="Seek preparation video"
                 aria-valuemin={0}
                 aria-valuemax={Math.round(duration)}
+                aria-valuenow={currentTimeAria}
+                aria-valuetext={`${formatSec(currentTimeAria)} of ${formatSec(duration)}`}
                 tabIndex={0}
               >
-                <div ref={scrubFillRef} className="kjv-controls-bar__scrub-fill" />
+                <div ref={scrubTrackRef} className="kj-prep-scrub__track">
+                  <div ref={scrubFillRef} className="kj-prep-scrub__fill">
+                    <span className="kj-prep-scrub__thumb" />
+                  </div>
+                </div>
               </div>
 
-              <div className="kjv-controls-bar__row">
-                <div className="kjv-controls-bar__left">
+              <div className="kj-prep-controls">
+                <div className="kj-prep-controls__group">
                   <button
                     type="button"
                     className="kjv-icon-btn"
                     onClick={handleTogglePlay}
-                    aria-label={isPlaying ? 'Pause preparation demo' : 'Play preparation demo'}
+                    aria-label={isPlaying ? 'Pause video' : 'Play video'}
                   >
                     {isPlaying ? <Pause size={13} /> : <Play size={13} />}
                     <span>{isPlaying ? 'Pause' : 'Play'}</span>
                   </button>
+
                   <button
                     type="button"
                     className="kjv-icon-btn"
-                    onClick={() => jumpToTime(PREP_START_SEC, false)}
-                    aria-label="Replay preparation demo from packet open"
+                    onClick={handleRestart}
+                    aria-label="Restart video from 0:00"
+                    title="Restart (0:00)"
                   >
                     <RotateCcw size={13} />
-                    <span>Packet Open</span>
+                    <span>Restart</span>
                   </button>
+
                   <span ref={timeLabelRef} className="kjv-time-readout">
-                    0:05 / {formatSec(duration)}
+                    0:00 / {formatSec(duration)}
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  className="kjv-icon-btn"
-                  onClick={handleFullscreen}
-                  aria-label="Open preparation video fullscreen"
-                >
-                  <Maximize2 size={13} />
-                  <span>Fullscreen</span>
-                </button>
+                <div className="kj-prep-controls__group">
+                  <div className="kj-prep-volume">
+                    <button
+                      type="button"
+                      className="kjv-icon-btn kj-prep-volume__btn"
+                      onClick={handleToggleMute}
+                      aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+                      aria-pressed={!isMuted}
+                    >
+                      {isMuted || volume === 0 ? (
+                        <VolumeX size={14} />
+                      ) : (
+                        <Volume2 size={14} />
+                      )}
+                      <span>{isMuted || volume === 0 ? 'Unmute' : 'Mute'}</span>
+                    </button>
+                    <input
+                      type="range"
+                      className="kj-prep-volume__slider"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={isMuted ? 0 : volume}
+                      onChange={handleVolumeChange}
+                      aria-label="Video volume"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="kjv-icon-btn"
+                    onClick={handleFullscreen}
+                    aria-label={
+                      isFullscreen ? 'Exit fullscreen' : 'Open video fullscreen'
+                    }
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 size={13} />
+                    ) : (
+                      <Maximize2 size={13} />
+                    )}
+                    <span>{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="kj-prep-theater__tabs" role="tablist" aria-label="Preparation video steps">
-                {PREP_TABS.map((tab) => {
-                  const isTabActive =
-                    (tab.id === 'packet-open' && activeStepNum === 1 && prepLoopMode) ||
-                    (tab.id === 'pour-mix' && (activeStepNum === 2 || activeStepNum === 3) && prepLoopMode) ||
-                    (tab.id === 'steam-set' && activeStepNum === 4 && prepLoopMode) ||
-                    (tab.id === 'slice-serve' && activeStepNum === 5 && prepLoopMode) ||
-                    (tab.fullStory && !prepLoopMode);
-
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isTabActive}
-                      className={`kjv-chapter-pill ${isTabActive ? 'is-active' : ''}`}
-                      onClick={() => jumpToTime(tab.timeSec, Boolean(tab.fullStory))}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+              <div className="kj-prep-active-caption" aria-live="polite">
+                <span className="kj-prep-active-caption__badge">
+                  Step {activeStep.number}
+                </span>
+                <span className="kj-prep-active-caption__text">
+                  <strong>{activeStep.title}:</strong> {activeStep.instruction}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Clickable Preparation Steps Synced With Video */}
-          <div className="kj-prep-steps" style={{ margin: 0, maxWidth: '100%' }}>
-            {preparation.steps.map((step) => {
-              const isActive = step.number === activeStepNum;
-              const targetSec = STEP_TIME_MAP[step.number] ?? PREP_START_SEC;
-              return (
-                <div
-                  key={step.number}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => jumpToTime(targetSec, false)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      jumpToTime(targetSec, false);
-                    }
-                  }}
-                  className={`kj-prep-step kj-prep-step--interactive kj-fade-in kj-fade-in-delay-${Math.min(
-                    step.number,
-                    4
-                  )} ${isActive ? 'is-active' : ''}`}
-                >
-                  <div className="kj-prep-step__number">{step.number}</div>
-                  <div>
-                    <h3 className="kj-prep-step__title">{step.title}</h3>
-                    <p className="kj-prep-step__instruction">{step.instruction}</p>
-                    <span className="kj-prep-step__watch">
-                      <Play size={11} fill="currentColor" />
-                      <span>Watch in demo ({formatSec(targetSec)})</span>
+          {/* Compact Scrollable 13-Step Checklist Synced With Video */}
+          <div className="kj-prep-steps-panel kj-fade-in kj-fade-in-delay-1">
+            <div className="kj-prep-steps-panel__header">
+              <h3 className="kj-prep-steps-panel__title">
+                13-Step Preparation Guide
+              </h3>
+              <span className="kj-prep-steps-panel__hint">
+                Click any step to watch
+              </span>
+            </div>
+
+            <div
+              ref={stepsScrollRef}
+              className="kj-prep-steps-list"
+              aria-label="13 preparation steps"
+            >
+              {PREPARATION_STEPS.map((step, idx) => {
+                const isActive = step.number === activeStepNum;
+                return (
+                  <button
+                    key={step.number}
+                    ref={(el) => {
+                      stepItemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    onClick={() => jumpToTime(step.timeSec, true)}
+                    aria-current={isActive ? 'step' : undefined}
+                    className={`kj-prep-step-card ${isActive ? 'is-active' : ''}`}
+                  >
+                    <span className="kj-prep-step-card__num">
+                      {step.number}
                     </span>
-                  </div>
-                </div>
-              );
-            })}
+                    <span className="kj-prep-step-card__body">
+                      <span className="kj-prep-step-card__top">
+                        <span className="kj-prep-step-card__title">
+                          {step.title}
+                        </span>
+                        <span className="kj-prep-step-card__time">
+                          <Play size={10} fill="currentColor" />
+                          <span>{formatSec(step.timeSec)}</span>
+                        </span>
+                      </span>
+                      <span className="kj-prep-step-card__desc">
+                        {step.instruction}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
